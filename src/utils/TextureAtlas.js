@@ -42,7 +42,7 @@ export class TextureAtlas {
      * 材質索引：
      * 0: 草地頂面  1: 草地側面  2: 泥土      3: 石頭
      * 4: 原木側面  5: 原木頂面  6: 樹葉      7: 水面
-     * 8: 燈籠
+     * 8: 燈籠      9: 木板      10: 玻璃
      */
     _generateTextures() {
         // 0: 草地頂面
@@ -102,7 +102,7 @@ export class TextureAtlas {
         // 7: 水面
         this._drawNoiseTile(7, '#2E8BC0', ['#2471A3', '#4AA3DF', '#5DADE2'], 0.45);
 
-        // 8: 燈籠 (金黃色發光核心 + 深色邊框)
+        // 8: 燈籠
         this._drawNoiseTile(8, '#FFD966', ['#FFE699', '#F4B942', '#FFF2CC'], 0.5);
         const lanCol = 8 % this.tilesPerRow;
         const lanRow = Math.floor(8 / this.tilesPerRow);
@@ -113,6 +113,31 @@ export class TextureAtlas {
         this.ctx.fillRect(lx, ly + this.tileSize - 2, this.tileSize, 2);
         this.ctx.fillRect(lx, ly, 2, this.tileSize);
         this.ctx.fillRect(lx + this.tileSize - 2, ly, 2, this.tileSize);
+
+        // 9: 木板 (橫向木紋與接縫)
+        this._drawNoiseTile(9, '#B88B58', ['#A67A48', '#C79B69', '#996D3E'], 0.35);
+        const pCol = 9 % this.tilesPerRow;
+        const pRow = Math.floor(9 / this.tilesPerRow);
+        const px = pCol * this.tileSize;
+        const py = pRow * this.tileSize;
+        this.ctx.fillStyle = '#6E4B2E';
+        for (let y = 0; y < this.tileSize; y += 4) {
+            this.ctx.fillRect(px, py + y, this.tileSize, 1);
+        }
+
+        // 10: 玻璃 (淺藍框 + 斜向高光，中間半透明感)
+        const gCol = 10 % this.tilesPerRow;
+        const gRow = Math.floor(10 / this.tilesPerRow);
+        const gx = gCol * this.tileSize;
+        const gy = gRow * this.tileSize;
+        this.ctx.fillStyle = '#CFEFFF';
+        this.ctx.fillRect(gx, gy, this.tileSize, this.tileSize);
+        this.ctx.fillStyle = '#A0D8EF';
+        this.ctx.fillRect(gx + 1, gy + 1, this.tileSize - 2, this.tileSize - 2);
+        this.ctx.fillStyle = '#FFFFFF';
+        this.ctx.fillRect(gx + 3, gy + 3, 2, 1);
+        this.ctx.fillRect(gx + 4, gy + 4, 1, 2);
+        this.ctx.fillRect(gx + 10, gy + 11, 2, 1);
     }
 
     getUVs(index) {
