@@ -16,12 +16,15 @@ const noise = new Noise(42);
 const terrainGen = new TerrainGen(noise);
 const mesher = new ChunkMesher(atlas);
 
-const world = new WorldManager(engine.scene, terrainGen, mesher);
-world.generateWorld(2);
+// 設定視距半徑為 2 (同時載入周圍 5x5 = 25 個區塊，可依電腦效能調為 3)
+const world = new WorldManager(engine.scene, terrainGen, mesher, 2);
 
 const physics = new PhysicsEngine(world);
 const hud = new HUD();
 const player = new Player(engine.camera, input, world, physics, hud);
+
+// 遊戲啟動前先載入玩家出生點周圍的區塊
+world.updateChunks(player.position);
 
 let lastTime = performance.now();
 
@@ -32,6 +35,7 @@ function animate(currentTime) {
     lastTime = currentTime;
 
     player.update(deltaTime);
+    world.updateChunks(player.position);
     hud.updateDebug(deltaTime, player.position, world.chunks.size);
     engine.render();
 }
