@@ -19,10 +19,14 @@ export class Player {
         this.onGround = false;
 
         this.moveSpeed = 6.5;
+        this.sprintSpeed = 10.5;
         this.flySpeed = 14.0;
         this.jumpForce = 8.5;
         this.mouseSensitivity = 0.0022;
         this.isFlying = false;
+
+        this.baseFov = 70;
+        this.sprintFov = 80;
 
         this.camera.rotation.order = 'YXZ';
         this.yaw = 0;
@@ -156,9 +160,20 @@ export class Player {
         if (this.input.isKeyDown('KeyD')) moveDir.add(right);
         if (this.input.isKeyDown('KeyA')) moveDir.sub(right);
 
-        const currentSpeed = this.isFlying ? this.flySpeed : this.moveSpeed;
+        const isMoving = moveDir.lengthSq() > 0;
+        const isSprinting = isMoving && !this.isFlying && this.input.isKeyDown('ControlLeft');
+        const currentSpeed = this.isFlying
+            ? this.flySpeed
+            : (isSprinting ? this.sprintSpeed : this.moveSpeed);
 
-        if (moveDir.lengthSq() > 0) {
+        // 平滑更新疾跑時的動態 FOV
+        const targetFov = isSprinting ? this.sprintFov : this.baseFov;
+        if (Math.abs(this.camera.fov - targetFov) > 0.1) {
+            this.camera.fov += (targetFov - this.camera.fov) * Math.min(deltaTime * 10, 1);
+            this.camera.updateProjectionMatrix();
+        }
+
+        if (isMoving) {
             moveDir.normalize().multiplyScalar(currentSpeed);
             this.velocity.x = moveDir.x;
             this.velocity.z = moveDir.z;
