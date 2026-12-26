@@ -1,34 +1,35 @@
 import { Engine } from './core/Engine.js';
+import { InputManager } from './core/InputManager.js';
 import { TextureAtlas } from './utils/TextureAtlas.js';
 import { Noise } from './utils/Noise.js';
-import { Chunk } from './world/Chunk.js';
 import { ChunkMesher } from './world/ChunkMesher.js';
+import { WorldManager } from './world/WorldManager.js';
+import { Player } from './player/Player.js';
 
-// 1. 初始化引擎與工具
+// 1. 初始化基礎系統
 const engine = new Engine();
+const input = new InputManager(engine.renderer.domElement);
 const atlas = new TextureAtlas(16, 4);
-const noise = new Noise(42); // 修改這個數字可以換不同地形種子碼！
+const noise = new Noise(42);
 const mesher = new ChunkMesher(atlas);
 
-// 2. 生成 2x2 個 Chunk (32x32 範圍的起伏地形)
-const chunkRadius = 1; // 會產生 (-1..0) 共 2x2，或調整為 2 產生 4x4
-for (let cx = 0; cx < 2; cx++) {
-    for (let cz = 0; cz < 2; cz++) {
-        const chunk = new Chunk(cx, cz);
-        chunk.generateTerrain(noise);
+// 2. 初始化世界並生成 2x2 個 Chunk (32x32 地形)
+const world = new WorldManager(engine.scene, noise, mesher);
+world.generateWorld(2);
 
-        const chunkMesh = mesher.buildMesh(chunk);
-        engine.scene.add(chunkMesh);
-    }
-}
+// 3. 初始化第一人稱玩家
+const player = new Player(engine.camera, input, world);
 
-// 調整相機目標至 2x2 地形的正中央
-engine.controls.target.set(16, 10, 16);
-engine.camera.position.set(42, 32, 42);
+// 4. 遊戲主迴圈 (含 Delta Time 保護)
+let lastTime = performance.now();
 
-// 3. 遊戲主迴圈
-function animate() {
+function animate(currentTime) {
     requestAnimationFrame(animate);
+
+    const deltaTime = Math.min((currentTime - lastTime) / 1000, 0.1);
+    lastTime = currentTime;
+
+    player.update(deltaTime);
     engine.render();
 }
 
