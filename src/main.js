@@ -2,6 +2,7 @@ import { Engine } from './core/Engine.js';
 import { InputManager } from './core/InputManager.js';
 import { TextureAtlas } from './utils/TextureAtlas.js';
 import { SoundManager } from './utils/SoundManager.js';
+import { ParticleSystem } from './utils/ParticleSystem.js';
 import { Noise } from './utils/Noise.js';
 import { TerrainGen } from './world/TerrainGen.js';
 import { ChunkMesher } from './world/ChunkMesher.js';
@@ -14,6 +15,7 @@ const engine = new Engine();
 const input = new InputManager(engine.renderer.domElement);
 const atlas = new TextureAtlas(16, 4);
 const sound = new SoundManager();
+const particles = new ParticleSystem(engine.scene);
 const noise = new Noise(42);
 const terrainGen = new TerrainGen(noise);
 const mesher = new ChunkMesher(atlas);
@@ -21,7 +23,7 @@ const mesher = new ChunkMesher(atlas);
 const world = new WorldManager(engine.scene, terrainGen, mesher, 2);
 const physics = new PhysicsEngine(world);
 const hud = new HUD();
-const player = new Player(engine.camera, input, world, physics, hud, sound);
+const player = new Player(engine.camera, input, world, physics, hud, sound, particles);
 
 world.updateChunks(player.position);
 
@@ -51,7 +53,8 @@ function animate(currentTime) {
 
     player.update(deltaTime);
     world.updateChunks(player.position);
-    engine.updateDayNight(deltaTime, player.position);
+    particles.update(deltaTime);
+    engine.updateDayNight(deltaTime, player.position, player.isEyeUnderwater());
     hud.updateDebug(deltaTime, player.position, world.chunks.size);
     engine.render();
 }
