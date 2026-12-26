@@ -12,46 +12,35 @@ export class NetworkManager {
         this.isHost = false;
         this.roomId = null;
 
-        // Host 用來存放所有連線中的 Client
         this.hostConnections = new Map();
-        // Client 用來存放連向 Host 的連線
         this.hostConn = null;
-
-        // 存放其他玩家的 3D 模型 { mesh, nameSprite, targetPos, targetYaw }
         this.remotePlayers = new Map();
-
         this.syncTimer = 0;
-        this.onNameReady?.(this.playerName);
     }
 
     /**
-     * 優先從總站跳轉網址參數 ?player=名稱 讀取，其次嘗試同網域 localStorage
+     * 精準對接 Game Hub V6 總站：
+     * 1. 優先讀取網址參數 ?user=名稱 (總站按鈕與聊天室揪團帶入)
+     * 2. 其次讀取同網域 localStorage 的 'hub_user'
+     * 3. 最後才使用隨機 Player_xxx
      */
     _resolvePlayerName() {
         const params = new URLSearchParams(window.location.search);
-        const fromUrl = params.get('player') || params.get('name') || params.get('user');
+        const fromUrl = params.get('user') || params.get('player') || params.get('name');
         if (fromUrl && fromUrl.trim()) {
             return fromUrl.trim().slice(0, 16);
         }
 
-        const storageKeys = ['game67_username', 'username', 'playerName', 'nickname', 'user'];
-        for (const key of storageKeys) {
-            try {
-                const val = localStorage.getItem(key);
-                if (val && val.trim() && val.length <= 24) {
-                    return val.trim().slice(0, 16);
-                }
-            } catch (_) {
-                // 忽略跨域或禁用 storage 的情況
+        try {
+            const hubUser = localStorage.getItem('hub_user');
+            if (hubUser && hubUser.trim()) {
+                return hubUser.trim().slice(0, 16);
             }
-        }
+        } catch (_) {}
 
         return `Player_${Math.floor(100 + Math.random() * 900)}`;
     }
 
-    /**
-     * 建立房間 (成為房主)
-     */
     createRoom(customRoomCode) {
         const code = (customRoomCode || 'main').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
         this.roomId = `game67-mc-${code}`;
@@ -67,12 +56,11 @@ export class NetworkManager {
         this.peer.on('connection', (conn) => {
             conn.on('open', () => {
                 this.hostConnections.set(conn.peer, conn);
-                this.hud.showToast(`👋 新玩家正在連線...`);
+                this.hud.showToast('👋 新玩家正在連線...');
             });
 
             conn.on('data', (data) => {
                 this._handleIncomingData(conn.peer, data);
-                // Host 負責把收到的訊息轉發給其他所有玩家
                 this._broadcastFromHost(data, conn.peer);
             });
 
@@ -88,9 +76,6 @@ export class NetworkManager {
         });
     }
 
-    /**
-     * 加入房間 (成為訪客)
-     */
     joinRoom(customRoomCode) {
         const code = (customRoomCode || 'main').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
         this.roomId = `game67-mc-${code}`;
@@ -104,7 +89,6 @@ export class NetworkManager {
 
             conn.on('open', () => {
                 this.hud.showToast(`✅ 已成功加入房間：${code}！`, 3000);
-                // 立刻告知房主自己的名稱
                 this.send({ type: 'join', id: this.peer.id, name: this.playerName });
             });
 
@@ -143,9 +127,6 @@ export class NetworkManager {
         }
     }
 
-    /**
-     * 廣播方塊放置 / 破壞事件
-     */
     broadcastBlockChange(x, y, z, blockId) {
         if (!this.peer) return;
         this.send({
@@ -169,7 +150,6 @@ export class NetworkManager {
             rp.targetPos.set(data.x, data.y, data.z);
             rp.targetYaw = data.yaw;
         } else if (data.type === 'block') {
-            // 直接修改本地世界方塊（不再次廣播，避免無限迴圈）
             this.world.setBlock(data.x, data.y, data.z, data.blockId);
         }
     }
@@ -204,7 +184,6 @@ export class NetworkManager {
 
         const group = new THREE.Group();
 
-        // 身體
         const body = new THREE.Mesh(
             new THREE.BoxGeometry(0.55, 0.75, 0.35),
             new THREE.MeshLambertMaterial({ color: 0x3B82F6 })
@@ -212,7 +191,6 @@ export class NetworkManager {
         body.position.set(0, 1.05, 0);
         group.add(body);
 
-        // 頭部
         const head = new THREE.Mesh(
             new THREE.BoxGeometry(0.45, 0.45, 0.45),
             new THREE.MeshLambertMaterial({ color: 0xFCD34D })
@@ -220,7 +198,6 @@ export class NetworkManager {
         head.position.set(0, 1.65, 0);
         group.add(head);
 
-        // 雙腳
         const legMat = new THREE.MeshLambertMaterial({ color: 0x1E3A8A });
         const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.65, 0.25), legMat);
         legL.position.set(-0.14, 0.33, 0);
@@ -228,7 +205,6 @@ export class NetworkManager {
         legR.position.set(0.14, 0.33, 0);
         group.add(legL, legR);
 
-        // 頭頂玩家名稱標籤
         const nameSprite = this._createNameSprite(name);
         group.add(nameSprite);
 
@@ -252,7 +228,6 @@ export class NetworkManager {
     }
 
     update(deltaTime, playerPos, playerYaw) {
-        // 每 0.08 秒廣播一次自己的座標與視角（約 12Hz，順暢且不卡網路）
         if (this.peer) {
             this.syncTimer += deltaTime;
             if (this.syncTimer >= 0.08) {
@@ -267,7 +242,6 @@ export class NetworkManager {
             }
         }
 
-        // 平滑內插移動所有遠端玩家模型
         for (const rp of this.remotePlayers.values()) {
             rp.mesh.position.lerp(rp.targetPos, Math.min(deltaTime * 10, 1));
             rp.mesh.rotation.y = rp.targetYaw;
