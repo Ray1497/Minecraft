@@ -21,7 +21,6 @@ export class Engine {
 
         this.timeOfDay = 0.2;
         this.daySpeed = 1 / 120;
-        this.cloudDrift = 0;
 
         this._setupLights();
         this._setupSun();
@@ -53,8 +52,7 @@ export class Engine {
             opacity: 0.85
         });
 
-        const cloudCount = 18;
-        for (let i = 0; i < cloudCount; i++) {
+        for (let i = 0; i < 18; i++) {
             const w = 6 + Math.random() * 8;
             const d = 4 + Math.random() * 6;
             const geo = new THREE.BoxGeometry(w, 1.4, d);
@@ -69,11 +67,10 @@ export class Engine {
         this.scene.add(this.cloudGroup);
     }
 
-    updateDayNight(deltaTime, playerPos) {
+    updateDayNight(deltaTime, playerPos, isUnderwater = false) {
         this.timeOfDay = (this.timeOfDay + this.daySpeed * deltaTime) % 1;
         const angle = this.timeOfDay * Math.PI * 2;
 
-        // 更新太陽位置
         const dist = 70;
         const sunX = Math.cos(angle) * dist;
         const sunY = Math.sin(angle) * dist;
@@ -86,15 +83,12 @@ export class Engine {
         );
         this.dirLight.position.set(sunX, Math.max(sunY, 10), sunZ);
 
-        // 更新雲朵飄動並維持在玩家上方
-        this.cloudDrift += deltaTime * 1.2;
         this.cloudGroup.position.set(playerPos.x, 0, playerPos.z);
         for (const cloud of this.cloudGroup.children) {
             cloud.position.x += deltaTime * 1.5;
             if (cloud.position.x > 65) cloud.position.x = -65;
         }
 
-        // 依據太陽高度更新天色
         const sunHeight = Math.sin(angle);
         const daySky = new THREE.Color('#87CEEB');
         const sunsetSky = new THREE.Color('#F28C5A');
@@ -125,8 +119,19 @@ export class Engine {
             this.cloudMaterial.color.set('#3A4A6B');
         }
 
-        this.scene.background.copy(this.skyColor);
-        this.scene.fog.color.copy(this.skyColor);
+        // 若潛入水中，切換為藍色水下霧效
+        if (isUnderwater) {
+            const waterFogColor = new THREE.Color('#1B5E8A');
+            this.scene.background.copy(waterFogColor);
+            this.scene.fog.color.copy(waterFogColor);
+            this.scene.fog.near = 1;
+            this.scene.fog.far = 16;
+        } else {
+            this.scene.background.copy(this.skyColor);
+            this.scene.fog.color.copy(this.skyColor);
+            this.scene.fog.near = 25;
+            this.scene.fog.far = 80;
+        }
     }
 
     _onResize() {
