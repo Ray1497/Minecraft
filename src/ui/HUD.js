@@ -6,7 +6,9 @@ const SLOT_COLORS = {
     [BLOCK_IDS.STONE]: '#7D7D7D',
     [BLOCK_IDS.LOG]: '#6E4B2E',
     [BLOCK_IDS.LEAVES]: '#3B7A2A',
-    [BLOCK_IDS.LANTERN]: '#FFD966'
+    [BLOCK_IDS.LANTERN]: '#FFD966',
+    [BLOCK_IDS.PLANKS]: '#B88B58',
+    [BLOCK_IDS.GLASS]: '#A0D8EF'
 };
 
 export class HUD {
@@ -17,7 +19,9 @@ export class HUD {
             BLOCK_IDS.STONE,
             BLOCK_IDS.LOG,
             BLOCK_IDS.LEAVES,
-            BLOCK_IDS.LANTERN
+            BLOCK_IDS.LANTERN,
+            BLOCK_IDS.PLANKS,
+            BLOCK_IDS.GLASS
         ];
         this.selectedIndex = 0;
 
