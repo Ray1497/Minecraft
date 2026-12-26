@@ -2,26 +2,33 @@ import * as THREE from 'three';
 import { BLOCK_IDS, getBlockData } from '../world/BlockRegistry.js';
 
 export class Player {
-    constructor(camera, input, world) {
+    constructor(camera, input, world, physics) {
         this.camera = camera;
         this.input = input;
         this.world = world;
+        this.physics = physics;
 
-        // 初始位置在地形上方
-        this.camera.position.set(16, 20, 16);
-        this.camera.rotation.order = 'YXZ'; // 避免萬向鎖
+        // 玩家物理屬性 (腳底中心為原點)
+        this.width = 0.6;
+        this.height = 1.8;
+        this.eyeHeight = 1.62;
+        this.position = new THREE.Vector3(16, 22, 16);
+        this.velocity = new THREE.Vector3(0, 0, 0);
+        this.onGround = false;
 
-        this.yaw = 0;
-        this.pitch = -0.3;
-        this.moveSpeed = 10;
+        this.moveSpeed = 6.5;
+        this.jumpForce = 8.5; // 約可跳起 1.5 格高，輕鬆爬上 1 格台階
         this.mouseSensitivity = 0.0022;
 
-        // 當前手上的方塊
+        this.camera.rotation.order = 'YXZ';
+        this.yaw = 0;
+        this.pitch = -0.25;
+
         this.selectedBlockId = BLOCK_IDS.GRASS;
 
-        // 射線檢測工具
+        // 射線檢測
         this.raycaster = new THREE.Raycaster();
-        this.raycaster.far = 8; // 最大互動距離 8 格
+        this.raycaster.far = 8;
         this.centerNDC = new THREE.Vector2(0, 0);
 
         // 目標方塊線框高亮
@@ -32,6 +39,7 @@ export class Player {
         this.world.scene.add(this.highlightBox);
 
         this._bindActions();
+        this._syncCamera();
     }
 
     _bindActions() {
@@ -60,7 +68,6 @@ export class Player {
         const hit = this._getRaycastHit();
         if (!hit || !hit.face) return;
 
-        // 沿著法線方向往內退一點點，精準取得被擊中的方塊座標
         const target = hit.point.clone().addScaledVector(hit.face.normal, -0.01);
         this.world.setBlock(target.x, target.y, target.z, BLOCK_IDS.AIR);
     }
@@ -69,9 +76,34 @@ export class Player {
         const hit = this._getRaycastHit();
         if (!hit || !hit.face) return;
 
-        // 沿著法線方向往外推一點點，精準取得要放置方塊的鄰近空氣座標
         const target = hit.point.clone().addScaledVector(hit.face.normal, 0.01);
-        this.world.setBlock(target.x, target.y, target.z, this.selectedBlockId);
+        const bx = Math.floor(target.x);
+        const by = Math.floor(target.y);
+        const bz = Math.floor(target.z);
+
+        // 防止把方塊直接放在玩家身體裡面造成卡死
+        const halfW = this.width / 2;
+        const overlapsPlayer =
+            bx < this.position.x + halfW &&
+            bx + 1 > this.position.x - halfW &&
+            by < this.position.y + this.height &&
+            by + 1 > this.position.y &&
+            bz < this.position.z + halfW &&
+            bz + 1 > this.position.z - halfW;
+
+        if (overlapsPlayer) return;
+
+        this.world.setBlock(bx, by, bz, this.selectedBlockId);
+    }
+
+    _syncCamera() {
+        this.camera.position.set(
+            this.position.x,
+            this.position.y + this.eyeHeight,
+            this.position.z
+        );
+        this.camera.rotation.y = this.yaw;
+        this.camera.rotation.x = this.pitch;
     }
 
     update(deltaTime) {
@@ -80,34 +112,50 @@ export class Player {
             return;
         }
 
-        // 1. 更新視角旋轉
+        // 1. 視角旋轉
         const { dx, dy } = this.input.consumeMouseDelta();
         this.yaw -= dx * this.mouseSensitivity;
         this.pitch -= dy * this.mouseSensitivity;
-        // 限制上下抬頭角度 (-89° ~ +89°)
         this.pitch = Math.max(-Math.PI / 2 + 0.02, Math.min(Math.PI / 2 - 0.02, this.pitch));
 
-        this.camera.rotation.y = this.yaw;
-        this.camera.rotation.x = this.pitch;
-
-        // 2. 更新 WASD 水平移動與 Space/Shift 上下飛行
+        // 2. 計算水平移動意圖 (WASD)
         const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
         const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-        const velocity = new THREE.Vector3();
+        const moveDir = new THREE.Vector3();
 
-        if (this.input.isKeyDown('KeyW')) velocity.add(forward);
-        if (this.input.isKeyDown('KeyS')) velocity.sub(forward);
-        if (this.input.isKeyDown('KeyD')) velocity.add(right);
-        if (this.input.isKeyDown('KeyA')) velocity.sub(right);
-        if (this.input.isKeyDown('Space')) velocity.y += 1;
-        if (this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight')) velocity.y -= 1;
+        if (this.input.isKeyDown('KeyW')) moveDir.add(forward);
+        if (this.input.isKeyDown('KeyS')) moveDir.sub(forward);
+        if (this.input.isKeyDown('KeyD')) moveDir.add(right);
+        if (this.input.isKeyDown('KeyA')) moveDir.sub(right);
 
-        if (velocity.lengthSq() > 0) {
-            velocity.normalize().multiplyScalar(this.moveSpeed * deltaTime);
-            this.camera.position.add(velocity);
+        if (moveDir.lengthSq() > 0) {
+            moveDir.normalize().multiplyScalar(this.moveSpeed);
+            this.velocity.x = moveDir.x;
+            this.velocity.z = moveDir.z;
+        } else {
+            this.velocity.x = 0;
+            this.velocity.z = 0;
         }
 
-        // 3. 更新目標方塊的黑色線框高亮
+        // 3. 跳躍 (只有在踩到地板時才能起跳)
+        if (this.input.isKeyDown('Space') && this.onGround) {
+            this.velocity.y = this.jumpForce;
+            this.onGround = false;
+        }
+
+        // 4. 交給物理引擎更新座標與碰撞
+        this.physics.step(this, deltaTime);
+
+        // 防掉落虛空：如果掉出世界底部，自動傳送回上方重生
+        if (this.position.y < -10) {
+            this.position.set(16, 25, 16);
+            this.velocity.set(0, 0, 0);
+        }
+
+        // 5. 同步相機位置與視角
+        this._syncCamera();
+
+        // 6. 更新目標方塊線框高亮
         const hit = this._getRaycastHit();
         if (hit && hit.face) {
             const target = hit.point.clone().addScaledVector(hit.face.normal, -0.01);
