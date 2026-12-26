@@ -7,7 +7,7 @@ export class InputManager {
         this.mouseDeltaX = 0;
         this.mouseDeltaY = 0;
 
-        // 點擊回呼函數
+        // 點擊與按鍵回呼函數
         this.onLeftClick = null;
         this.onRightClick = null;
         this.onKeyDown = null;
@@ -18,7 +18,7 @@ export class InputManager {
     _bindEvents() {
         const overlay = document.getElementById('overlay');
         const crosshair = document.getElementById('crosshair');
-        const hud = document.getElementById('hud');
+        const hotbar = document.getElementById('hotbar');
 
         // 點擊遮罩進入 Pointer Lock
         overlay.addEventListener('click', () => {
@@ -30,7 +30,9 @@ export class InputManager {
             this.isLocked = document.pointerLockElement === this.domElement;
             overlay.style.display = this.isLocked ? 'none' : 'flex';
             crosshair.style.display = this.isLocked ? 'block' : 'none';
-            hud.style.display = this.isLocked ? 'block' : 'none';
+            if (hotbar) {
+                hotbar.style.display = this.isLocked ? 'flex' : 'none';
+            }
         });
 
         // 鍵盤事件
