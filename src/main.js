@@ -31,11 +31,17 @@ const minimap = new Minimap(world, 16);
 
 world.updateChunks(player.position);
 
-// 快捷鍵：F5 手動存檔、F9 清除存檔、T 快轉日夜、R 切換下雨
+// 快捷鍵：F5 手動存檔、F7 匯出JSON、F8 匯入JSON、F9 清除存檔、T 快轉日夜、R 切換下雨與雨聲
 window.addEventListener('keydown', (e) => {
     if (e.code === 'F5') {
         e.preventDefault();
         world.saveWorld();
+    } else if (e.code === 'F7') {
+        e.preventDefault();
+        world.exportWorld();
+    } else if (e.code === 'F8') {
+        e.preventDefault();
+        world.importWorld(() => world.updateChunks(player.position));
     } else if (e.code === 'F9') {
         e.preventDefault();
         world.clearSave();
@@ -43,6 +49,7 @@ window.addEventListener('keydown', (e) => {
         engine.timeOfDay = (engine.timeOfDay + 0.25) % 1;
     } else if (e.code === 'KeyR') {
         const raining = weather.toggleRain();
+        sound.setRainSound(raining);
         console.log(raining ? '天氣切換：下雨 🌧️' : '天氣切換：晴天 ☀️');
     }
 });
