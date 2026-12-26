@@ -7,10 +7,10 @@ export class InputManager {
         this.mouseDeltaX = 0;
         this.mouseDeltaY = 0;
 
-        // 點擊與按鍵回呼函數
         this.onLeftClick = null;
         this.onRightClick = null;
         this.onKeyDown = null;
+        this.onWheel = null;
 
         this._bindEvents();
     }
@@ -20,12 +20,10 @@ export class InputManager {
         const crosshair = document.getElementById('crosshair');
         const hotbar = document.getElementById('hotbar');
 
-        // 點擊遮罩進入 Pointer Lock
         overlay.addEventListener('click', () => {
             this.domElement.requestPointerLock();
         });
 
-        // 監聽 Pointer Lock 狀態切換
         document.addEventListener('pointerlockchange', () => {
             this.isLocked = document.pointerLockElement === this.domElement;
             overlay.style.display = this.isLocked ? 'none' : 'flex';
@@ -35,7 +33,6 @@ export class InputManager {
             }
         });
 
-        // 鍵盤事件
         window.addEventListener('keydown', (e) => {
             this.keys.add(e.code);
             if (this.isLocked && this.onKeyDown) {
@@ -47,21 +44,25 @@ export class InputManager {
             this.keys.delete(e.code);
         });
 
-        // 滑鼠移動
         window.addEventListener('mousemove', (e) => {
             if (!this.isLocked) return;
             this.mouseDeltaX += e.movementX;
             this.mouseDeltaY += e.movementY;
         });
 
-        // 滑鼠點擊 (0: 左鍵破壞, 2: 右鍵放置)
         window.addEventListener('mousedown', (e) => {
             if (!this.isLocked) return;
             if (e.button === 0 && this.onLeftClick) this.onLeftClick();
             if (e.button === 2 && this.onRightClick) this.onRightClick();
         });
 
-        // 停用右鍵選單
+        // 滑鼠滾輪切換快捷欄
+        window.addEventListener('wheel', (e) => {
+            if (!this.isLocked || !this.onWheel) return;
+            const direction = e.deltaY > 0 ? 1 : -1;
+            this.onWheel(direction);
+        });
+
         window.addEventListener('contextmenu', (e) => e.preventDefault());
     }
 
@@ -69,7 +70,6 @@ export class InputManager {
         return this.keys.has(code);
     }
 
-    // 讀取並歸零本幀的滑鼠位移
     consumeMouseDelta() {
         const dx = this.mouseDeltaX;
         const dy = this.mouseDeltaY;
