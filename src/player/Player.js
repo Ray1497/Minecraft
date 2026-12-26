@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { BLOCK_IDS } from '../world/BlockRegistry.js';
 
 export class Player {
-    constructor(camera, input, world, physics, hud) {
+    constructor(camera, input, world, physics, hud, sound) {
         this.camera = camera;
         this.input = input;
         this.world = world;
         this.physics = physics;
         this.hud = hud;
+        this.sound = sound;
 
-        // 玩家物理屬性 (腳底中心為原點)
         this.width = 0.6;
         this.height = 1.8;
         this.eyeHeight = 1.62;
@@ -18,7 +18,7 @@ export class Player {
         this.onGround = false;
 
         this.moveSpeed = 6.5;
-        this.jumpForce = 8.5; // 約可跳起 1.5 格高，輕鬆爬上 1 格台階
+        this.jumpForce = 8.5;
         this.mouseSensitivity = 0.0022;
 
         this.camera.rotation.order = 'YXZ';
@@ -27,12 +27,10 @@ export class Player {
 
         this.selectedBlockId = BLOCK_IDS.GRASS;
 
-        // 射線檢測
         this.raycaster = new THREE.Raycaster();
         this.raycaster.far = 8;
         this.centerNDC = new THREE.Vector2(0, 0);
 
-        // 目標方塊線框高亮
         const wireGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01));
         const wireMat = new THREE.LineBasicMaterial({ color: 0x000000 });
         this.highlightBox = new THREE.LineSegments(wireGeo, wireMat);
@@ -54,6 +52,10 @@ export class Player {
                 }
             }
         };
+        this.input.onWheel = (dir) => {
+            const nextIndex = this.hud.selectedIndex + dir;
+            this.selectedBlockId = this.hud.selectSlot(nextIndex);
+        };
     }
 
     _getRaycastHit() {
@@ -68,6 +70,7 @@ export class Player {
 
         const target = hit.point.clone().addScaledVector(hit.face.normal, -0.01);
         this.world.setBlock(target.x, target.y, target.z, BLOCK_IDS.AIR);
+        this.sound?.playBreak();
     }
 
     _placeBlock() {
@@ -79,7 +82,6 @@ export class Player {
         const by = Math.floor(target.y);
         const bz = Math.floor(target.z);
 
-        // 防止把方塊直接放在玩家身體裡面造成卡死
         const halfW = this.width / 2;
         const overlapsPlayer =
             bx < this.position.x + halfW &&
@@ -92,6 +94,7 @@ export class Player {
         if (overlapsPlayer) return;
 
         this.world.setBlock(bx, by, bz, this.selectedBlockId);
+        this.sound?.playPlace();
     }
 
     _syncCamera() {
@@ -110,13 +113,11 @@ export class Player {
             return;
         }
 
-        // 1. 視角旋轉
         const { dx, dy } = this.input.consumeMouseDelta();
         this.yaw -= dx * this.mouseSensitivity;
         this.pitch -= dy * this.mouseSensitivity;
         this.pitch = Math.max(-Math.PI / 2 + 0.02, Math.min(Math.PI / 2 - 0.02, this.pitch));
 
-        // 2. 計算水平移動意圖 (WASD)
         const forward = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
         const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
         const moveDir = new THREE.Vector3();
@@ -135,25 +136,21 @@ export class Player {
             this.velocity.z = 0;
         }
 
-        // 3. 跳躍 (只有在踩到地板時才能起跳)
         if (this.input.isKeyDown('Space') && this.onGround) {
             this.velocity.y = this.jumpForce;
             this.onGround = false;
+            this.sound?.playJump();
         }
 
-        // 4. 交給物理引擎更新座標與碰撞
         this.physics.step(this, deltaTime);
 
-        // 防掉落虛空：如果掉出世界底部，自動傳送回上方重生
         if (this.position.y < -10) {
             this.position.set(16, 25, 16);
             this.velocity.set(0, 0, 0);
         }
 
-        // 5. 同步相機位置與視角
         this._syncCamera();
 
-        // 6. 更新目標方塊線框高亮
         const hit = this._getRaycastHit();
         if (hit && hit.face) {
             const target = hit.point.clone().addScaledVector(hit.face.normal, -0.01);
