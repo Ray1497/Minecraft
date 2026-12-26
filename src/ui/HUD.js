@@ -27,8 +27,11 @@ export class HUD {
 
         this.hotbarEl = document.getElementById('hotbar');
         this.debugEl = document.getElementById('debug-panel');
-        this.debugVisible = false;
+        this.statusEl = document.getElementById('status-bar');
+        this.toastEl = document.getElementById('toast');
+        this.toastTimer = null;
 
+        this.debugVisible = false;
         this.frameCount = 0;
         this.fpsTime = 0;
         this.fps = 0;
@@ -71,6 +74,56 @@ export class HUD {
             el.classList.toggle('active', i === this.selectedIndex);
         });
         return this.hotbarSlots[this.selectedIndex];
+    }
+
+    /**
+     * 顯示底部浮動提示訊息
+     */
+    showToast(message, duration = 2000) {
+        if (!this.toastEl) return;
+        this.toastEl.textContent = message;
+        this.toastEl.classList.add('show');
+
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => {
+            this.toastEl.classList.remove('show');
+        }, duration);
+    }
+
+    /**
+     * 更新左上角即時世界狀態列 (時間、天氣、飛行/步行模式)
+     */
+    updateStatus(timeOfDay, isRaining, isFlying, isLocked) {
+        if (!this.statusEl) return;
+        this.statusEl.style.display = isLocked ? 'flex' : 'none';
+        if (!isLocked) return;
+
+        // 將 0~1 的日夜進度換算為 24 小時制 (0.25 ≈ 12:00 正午)
+        const totalHours = (timeOfDay * 24 + 6) % 24;
+        const hh = Math.floor(totalHours).toString().padStart(2, '0');
+        const mm = Math.floor((totalHours % 1) * 60).toString().padStart(2, '0');
+
+        const isNight = totalHours < 6 || totalHours >= 19;
+        const isSunset = (totalHours >= 17 && totalHours < 19) || (totalHours >= 5 && totalHours < 6.5);
+
+        let icon = '☀️';
+        let period = '白天';
+        if (isRaining) {
+            icon = '🌧️';
+            period = isNight ? '雨夜' : '雨天';
+        } else if (isNight) {
+            icon = '🌙';
+            period = '夜晚';
+        } else if (isSunset) {
+            icon = '🌇';
+            period = '黃昏';
+        }
+
+        const modeBadge = isFlying
+            ? `<span class="status-badge" style="background:rgba(56,189,248,0.35);">🦅 飛行</span>`
+            : `<span class="status-badge">🚶 步行</span>`;
+
+        this.statusEl.innerHTML = `<span>${icon} ${period} ${hh}:${mm}</span>${modeBadge}`;
     }
 
     updateDebug(deltaTime, playerPos, chunkCount) {
