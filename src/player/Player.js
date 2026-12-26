@@ -18,8 +18,10 @@ export class Player {
         this.onGround = false;
 
         this.moveSpeed = 6.5;
+        this.flySpeed = 14.0;
         this.jumpForce = 8.5;
         this.mouseSensitivity = 0.0022;
+        this.isFlying = false;
 
         this.camera.rotation.order = 'YXZ';
         this.yaw = 0;
@@ -50,12 +52,20 @@ export class Player {
                 if (num >= 1 && num <= 5) {
                     this.selectedBlockId = this.hud.selectSlot(num - 1);
                 }
+            } else if (code === 'KeyF') {
+                this.isFlying = !this.isFlying;
+                this.velocity.y = 0;
             }
         };
         this.input.onWheel = (dir) => {
             const nextIndex = this.hud.selectedIndex + dir;
             this.selectedBlockId = this.hud.selectSlot(nextIndex);
         };
+    }
+
+    _isInWater() {
+        const feetBlock = this.world.getBlock(this.position.x, this.position.y + 0.3, this.position.z);
+        return feetBlock === BLOCK_IDS.WATER;
     }
 
     _getRaycastHit() {
@@ -127,8 +137,10 @@ export class Player {
         if (this.input.isKeyDown('KeyD')) moveDir.add(right);
         if (this.input.isKeyDown('KeyA')) moveDir.sub(right);
 
+        const currentSpeed = this.isFlying ? this.flySpeed : this.moveSpeed;
+
         if (moveDir.lengthSq() > 0) {
-            moveDir.normalize().multiplyScalar(this.moveSpeed);
+            moveDir.normalize().multiplyScalar(currentSpeed);
             this.velocity.x = moveDir.x;
             this.velocity.z = moveDir.z;
         } else {
@@ -136,13 +148,31 @@ export class Player {
             this.velocity.z = 0;
         }
 
-        if (this.input.isKeyDown('Space') && this.onGround) {
-            this.velocity.y = this.jumpForce;
-            this.onGround = false;
-            this.sound?.playJump();
+        if (this.isFlying) {
+            // 自由飛行模式：不受重力影響，Space 上升、Shift 下降
+            let vy = 0;
+            if (this.input.isKeyDown('Space')) vy += this.flySpeed * 0.8;
+            if (this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight')) vy -= this.flySpeed * 0.8;
+            this.position.x += this.velocity.x * deltaTime;
+            this.position.y += vy * deltaTime;
+            this.position.z += this.velocity.z * deltaTime;
+        } else if (this._isInWater()) {
+            // 水中游泳模式：緩慢下沉，按 Space 上浮
+            if (this.input.isKeyDown('Space')) {
+                this.velocity.y = 4.0;
+            } else {
+                this.velocity.y = Math.max(this.velocity.y - 4.0 * deltaTime, -2.5);
+            }
+            this.physics.step(this, deltaTime);
+        } else {
+            // 一般重力步行模式
+            if (this.input.isKeyDown('Space') && this.onGround) {
+                this.velocity.y = this.jumpForce;
+                this.onGround = false;
+                this.sound?.playJump();
+            }
+            this.physics.step(this, deltaTime);
         }
-
-        this.physics.step(this, deltaTime);
 
         if (this.position.y < -10) {
             this.position.set(16, 25, 16);
