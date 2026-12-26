@@ -4,7 +4,8 @@ export const BLOCK_IDS = {
     DIRT: 2,
     STONE: 3,
     LOG: 4,
-    LEAVES: 5
+    LEAVES: 5,
+    WATER: 6
 };
 
 export const BLOCK_REGISTRY = {
@@ -28,6 +29,10 @@ export const BLOCK_REGISTRY = {
     [BLOCK_IDS.LEAVES]: {
         name: '樹葉', transparent: false, hardness: 0.2,
         textures: { top: 6, bottom: 6, side: 6 }
+    },
+    [BLOCK_IDS.WATER]: {
+        name: '水', transparent: true, isFluid: true,
+        textures: { top: 7, bottom: 7, side: 7 }
     }
 };
 
