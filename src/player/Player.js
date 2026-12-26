@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { BLOCK_IDS, getBlockData } from '../world/BlockRegistry.js';
+import { BLOCK_IDS } from '../world/BlockRegistry.js';
 
 export class Player {
-    constructor(camera, input, world, physics) {
+    constructor(camera, input, world, physics, hud) {
         this.camera = camera;
         this.input = input;
         this.world = world;
         this.physics = physics;
+        this.hud = hud;
 
         // 玩家物理屬性 (腳底中心為原點)
         this.width = 0.6;
@@ -46,16 +47,13 @@ export class Player {
         this.input.onLeftClick = () => this._breakBlock();
         this.input.onRightClick = () => this._placeBlock();
         this.input.onKeyDown = (code) => {
-            if (code === 'Digit1') this._selectBlock(BLOCK_IDS.GRASS);
-            if (code === 'Digit2') this._selectBlock(BLOCK_IDS.DIRT);
-            if (code === 'Digit3') this._selectBlock(BLOCK_IDS.STONE);
+            if (code.startsWith('Digit')) {
+                const num = parseInt(code.replace('Digit', ''), 10);
+                if (num >= 1 && num <= 5) {
+                    this.selectedBlockId = this.hud.selectSlot(num - 1);
+                }
+            }
         };
-    }
-
-    _selectBlock(blockId) {
-        this.selectedBlockId = blockId;
-        const label = document.getElementById('selected-block');
-        if (label) label.textContent = getBlockData(blockId).name;
     }
 
     _getRaycastHit() {
