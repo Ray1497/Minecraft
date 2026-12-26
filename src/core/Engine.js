@@ -19,12 +19,13 @@ export class Engine {
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         document.body.appendChild(this.renderer.domElement);
 
-        // 日夜循環參數 (一天約 120 秒，0.25 為正午)
         this.timeOfDay = 0.2;
         this.daySpeed = 1 / 120;
+        this.cloudDrift = 0;
 
         this._setupLights();
         this._setupSun();
+        this._setupClouds();
         window.addEventListener('resize', () => this._onResize());
     }
 
@@ -44,14 +45,35 @@ export class Engine {
         this.scene.add(this.sunMesh);
     }
 
-    /**
-     * 更新日夜循環、太陽位置與天光顏色
-     */
+    _setupClouds() {
+        this.cloudGroup = new THREE.Group();
+        this.cloudMaterial = new THREE.MeshLambertMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.85
+        });
+
+        const cloudCount = 18;
+        for (let i = 0; i < cloudCount; i++) {
+            const w = 6 + Math.random() * 8;
+            const d = 4 + Math.random() * 6;
+            const geo = new THREE.BoxGeometry(w, 1.4, d);
+            const mesh = new THREE.Mesh(geo, this.cloudMaterial);
+            mesh.position.set(
+                (Math.random() - 0.5) * 120,
+                38 + Math.random() * 4,
+                (Math.random() - 0.5) * 120
+            );
+            this.cloudGroup.add(mesh);
+        }
+        this.scene.add(this.cloudGroup);
+    }
+
     updateDayNight(deltaTime, playerPos) {
         this.timeOfDay = (this.timeOfDay + this.daySpeed * deltaTime) % 1;
         const angle = this.timeOfDay * Math.PI * 2;
 
-        // 計算太陽在天空的軌道 (以玩家為中心)
+        // 更新太陽位置
         const dist = 70;
         const sunX = Math.cos(angle) * dist;
         const sunY = Math.sin(angle) * dist;
@@ -64,22 +86,28 @@ export class Engine {
         );
         this.dirLight.position.set(sunX, Math.max(sunY, 10), sunZ);
 
-        // 依據太陽高度 (sunFactor: -1 ~ +1) 決定天色
-        const sunHeight = Math.sin(angle);
+        // 更新雲朵飄動並維持在玩家上方
+        this.cloudDrift += deltaTime * 1.2;
+        this.cloudGroup.position.set(playerPos.x, 0, playerPos.z);
+        for (const cloud of this.cloudGroup.children) {
+            cloud.position.x += deltaTime * 1.5;
+            if (cloud.position.x > 65) cloud.position.x = -65;
+        }
 
-        const daySky = new THREE.Color('#87CEEB');    // 白天藍天
-        const sunsetSky = new THREE.Color('#F28C5A'); // 黃昏橘紅
-        const nightSky = new THREE.Color('#0E162B');  // 夜晚深藍
+        // 依據太陽高度更新天色
+        const sunHeight = Math.sin(angle);
+        const daySky = new THREE.Color('#87CEEB');
+        const sunsetSky = new THREE.Color('#F28C5A');
+        const nightSky = new THREE.Color('#0E162B');
 
         if (sunHeight > 0.2) {
-            // 白天
             this.skyColor.copy(daySky);
             this.ambientLight.intensity = 0.75;
             this.dirLight.intensity = 0.95;
             this.dirLight.color.set('#ffffff');
+            this.cloudMaterial.color.set('#ffffff');
         } else if (sunHeight > -0.2) {
-            // 黃昏 / 清晨過渡
-            const t = (sunHeight + 0.2) / 0.4; // 0(夜) -> 1(日)
+            const t = (sunHeight + 0.2) / 0.4;
             if (t > 0.5) {
                 this.skyColor.copy(sunsetSky).lerp(daySky, (t - 0.5) * 2);
             } else {
@@ -88,12 +116,13 @@ export class Engine {
             this.ambientLight.intensity = 0.28 + t * 0.47;
             this.dirLight.intensity = 0.2 + t * 0.75;
             this.dirLight.color.set('#FFD2A1');
+            this.cloudMaterial.color.set('#FFD8BE');
         } else {
-            // 夜晚 (保留淡淡月光，不至於全黑)
             this.skyColor.copy(nightSky);
             this.ambientLight.intensity = 0.28;
             this.dirLight.intensity = 0.2;
             this.dirLight.color.set('#8DA9E8');
+            this.cloudMaterial.color.set('#3A4A6B');
         }
 
         this.scene.background.copy(this.skyColor);
