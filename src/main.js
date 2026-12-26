@@ -27,6 +27,7 @@ const player = new Player(engine.camera, input, world, physics, hud, sound, part
 
 world.updateChunks(player.position);
 
+// 快捷鍵：F5 手動存檔、F9 清除存檔、T 快轉日夜時間
 window.addEventListener('keydown', (e) => {
     if (e.code === 'F5') {
         e.preventDefault();
@@ -34,6 +35,8 @@ window.addEventListener('keydown', (e) => {
     } else if (e.code === 'F9') {
         e.preventDefault();
         world.clearSave();
+    } else if (e.code === 'KeyT') {
+        engine.timeOfDay = (engine.timeOfDay + 0.25) % 1;
     }
 });
 
