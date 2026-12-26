@@ -2,9 +2,9 @@ import { Chunk, CHUNK_SIZE_X, CHUNK_SIZE_Y, CHUNK_SIZE_Z } from './Chunk.js';
 import { BLOCK_IDS } from './BlockRegistry.js';
 
 export class WorldManager {
-    constructor(scene, noise, mesher) {
+    constructor(scene, terrainGen, mesher) {
         this.scene = scene;
-        this.noise = noise;
+        this.terrainGen = terrainGen;
         this.mesher = mesher;
 
         this.chunks = new Map(); // key: "cx,cz" -> { chunk, mesh }
@@ -19,7 +19,7 @@ export class WorldManager {
         for (let cx = 0; cx < chunkCount; cx++) {
             for (let cz = 0; cz < chunkCount; cz++) {
                 const chunk = new Chunk(cx, cz);
-                chunk.generateTerrain(this.noise);
+                this.terrainGen.generateChunk(chunk);
                 const mesh = this.mesher.buildMesh(chunk);
 
                 this.scene.add(mesh);
