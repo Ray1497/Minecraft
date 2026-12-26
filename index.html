@@ -5,6 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft</title>
     <style>
+        /* 左上角即時狀態列 */
+        #status-bar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            display: none;
+            gap: 8px;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.72);
+            color: #F8FAFC;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 13px;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .status-badge {
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* 底部浮動提示訊息 (Toast) */
+        #toast {
+            position: fixed;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(15, 23, 42, 0.88);
+            color: #FFFFFF;
+            padding: 8px 18px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-size: 13px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 20;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
         /* 右上角小地圖 */
         #minimap {
             width: 200px;
@@ -104,6 +153,8 @@
     <div id="debug-panel"></div>
     <div id="hotbar"></div>
     <canvas id="minimap"></canvas>
+    <div id="status-bar"></div>
+    <div id="toast"></div>
     <div id="overlay">
         <h1>Voxel Engine</h1>
         <p>點擊畫面進入世界</p>
