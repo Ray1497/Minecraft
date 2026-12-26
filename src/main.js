@@ -16,15 +16,30 @@ const noise = new Noise(42);
 const terrainGen = new TerrainGen(noise);
 const mesher = new ChunkMesher(atlas);
 
-// 設定視距半徑為 2 (同時載入周圍 5x5 = 25 個區塊，可依電腦效能調為 3)
 const world = new WorldManager(engine.scene, terrainGen, mesher, 2);
-
 const physics = new PhysicsEngine(world);
 const hud = new HUD();
 const player = new Player(engine.camera, input, world, physics, hud);
 
-// 遊戲啟動前先載入玩家出生點周圍的區塊
 world.updateChunks(player.position);
+
+// 快捷鍵：F5 手動存檔、F9 清除存檔
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'F5') {
+        e.preventDefault();
+        world.saveWorld();
+    } else if (e.code === 'F9') {
+        e.preventDefault();
+        world.clearSave();
+    }
+});
+
+// 每 30 秒自動存檔一次
+setInterval(() => {
+    if (world.savedChunks.size > 0) {
+        world.saveWorld();
+    }
+}, 30000);
 
 let lastTime = performance.now();
 
@@ -36,6 +51,7 @@ function animate(currentTime) {
 
     player.update(deltaTime);
     world.updateChunks(player.position);
+    engine.updateDayNight(deltaTime, player.position);
     hud.updateDebug(deltaTime, player.position, world.chunks.size);
     engine.render();
 }
