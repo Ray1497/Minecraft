@@ -157,10 +157,19 @@
     <div id="toast"></div>
     <div id="overlay">
         <h1>Voxel Engine</h1>
+        <p id="player-name-display" style="color:#FDE047; font-weight:bold;">玩家：載入中...</p>
+
+        <div style="display:flex; gap:8px; margin:12px 0; align-items:center; justify-content:center;">
+            <input id="room-code-input" type="text" value="main" placeholder="輸入房號"
+                style="padding:6px 10px; border-radius:6px; border:1px solid #94A3B8; width:120px; text-align:center;" />
+            <button id="btn-host-room" style="padding:6px 12px; border-radius:6px; background:#22C55E; color:#fff; border:none; cursor:pointer;">開房</button>
+            <button id="btn-join-room" style="padding:6px 12px; border-radius:6px; background:#3B82F6; color:#fff; border:none; cursor:pointer;">加入</button>
+        </div>
+
         <p>點擊畫面進入世界</p>
-        <p>WASD：移動 ｜ Space：跳躍 / 游泳上浮 ｜ F：切換飛行模式</p>
-        <p>左鍵：破壞方塊 ｜ 右鍵：放置方塊 ｜ 1~5 / 滾輪：切換方塊</p>
-        <p>F3：除錯面板 ｜ F5：手動存檔 ｜ F9：清除存檔 ｜ ESC：暫停</p>
+        <p>WASD：移動 ｜ Space：跳躍 / 游泳 ｜ Ctrl：疾跑 ｜ F：飛行</p>
+        <p>左鍵：破壞 ｜ 右鍵：放置 ｜ 1~8 / 滾輪：切換 ｜ B：一鍵蓋小木屋</p>
+        <p>T：快轉日夜 ｜ R：切換下雨 ｜ M：小地圖 ｜ F5/F7/F8：存檔管理</p>
     </div>
 
     <script type="module" src="./src/main.js"></script>
