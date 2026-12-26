@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { BLOCK_IDS } from '../world/BlockRegistry.js';
 
 export class Player {
-    constructor(camera, input, world, physics, hud, sound) {
+    constructor(camera, input, world, physics, hud, sound, particles) {
         this.camera = camera;
         this.input = input;
         this.world = world;
         this.physics = physics;
         this.hud = hud;
         this.sound = sound;
+        this.particles = particles;
 
         this.width = 0.6;
         this.height = 1.8;
@@ -68,11 +69,18 @@ export class Player {
         return feetBlock === BLOCK_IDS.WATER;
     }
 
+    isEyeUnderwater() {
+        const eyeBlock = this.world.getBlock(
+            this.position.x,
+            this.position.y + this.eyeHeight,
+            this.position.z
+        );
+        return eyeBlock === BLOCK_IDS.WATER;
+    }
+
     _getRaycastHit() {
         this.raycaster.setFromCamera(this.centerNDC, this.camera);
-        // 第二個參數設為 true，遞迴檢查 Group 裡面的 solidMesh / waterMesh
         const hits = this.raycaster.intersectObjects(this.world.meshes, true);
-        // 忽略半透明水面，只選取實體方塊
         return hits.find((h) => !h.object.material?.transparent) || null;
     }
 
@@ -81,7 +89,15 @@ export class Player {
         if (!hit || !hit.face) return;
 
         const target = hit.point.clone().addScaledVector(hit.face.normal, -0.01);
-        this.world.setBlock(target.x, target.y, target.z, BLOCK_IDS.AIR);
+        const bx = Math.floor(target.x);
+        const by = Math.floor(target.y);
+        const bz = Math.floor(target.z);
+
+        const oldBlockId = this.world.getBlock(bx, by, bz);
+        if (oldBlockId === BLOCK_IDS.AIR) return;
+
+        this.world.setBlock(bx, by, bz, BLOCK_IDS.AIR);
+        this.particles?.spawnBlockBurst(bx, by, bz, oldBlockId, 12);
         this.sound?.playBreak();
     }
 
@@ -106,6 +122,7 @@ export class Player {
         if (overlapsPlayer) return;
 
         this.world.setBlock(bx, by, bz, this.selectedBlockId);
+        this.particles?.spawnBlockBurst(bx, by, bz, this.selectedBlockId, 5);
         this.sound?.playPlace();
     }
 
