@@ -10,6 +10,7 @@ import { WorldManager } from './world/WorldManager.js';
 import { PhysicsEngine } from './physics/PhysicsEngine.js';
 import { Player } from './player/Player.js';
 import { HUD } from './ui/HUD.js';
+import { Minimap } from './ui/Minimap.js';
 
 const engine = new Engine();
 const input = new InputManager(engine.renderer.domElement);
@@ -24,10 +25,10 @@ const world = new WorldManager(engine.scene, terrainGen, mesher, 2);
 const physics = new PhysicsEngine(world);
 const hud = new HUD();
 const player = new Player(engine.camera, input, world, physics, hud, sound, particles);
+const minimap = new Minimap(world, 24);
 
 world.updateChunks(player.position);
 
-// 快捷鍵：F5 手動存檔、F9 清除存檔、T 快轉日夜時間
 window.addEventListener('keydown', (e) => {
     if (e.code === 'F5') {
         e.preventDefault();
@@ -59,6 +60,7 @@ function animate(currentTime) {
     particles.update(deltaTime);
     engine.updateDayNight(deltaTime, player.position, player.isEyeUnderwater());
     hud.updateDebug(deltaTime, player.position, world.chunks.size);
+    minimap.update(deltaTime, player.position, player.yaw, input.isLocked);
     engine.render();
 }
 
