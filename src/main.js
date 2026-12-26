@@ -24,8 +24,8 @@ const mesher = new ChunkMesher(atlas);
 const world = new WorldManager(engine.scene, terrainGen, mesher, 2);
 const physics = new PhysicsEngine(world);
 const hud = new HUD();
-const player = new Player(engine.camera, input, world, physics, hud, sound, particles);
-const minimap = new Minimap(world, 24);
+const player = new Player(engine.camera, input, world, physics, hud, sound, particles, atlas);
+const minimap = new Minimap(world, 16);
 
 world.updateChunks(player.position);
 
