@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { BLOCK_IDS } from '../world/BlockRegistry.js';
+import { BLOCK_IDS, getBlockData } from '../world/BlockRegistry.js';
 
 export class Player {
-    constructor(camera, input, world, physics, hud, sound, particles) {
+    constructor(camera, input, world, physics, hud, sound, particles, atlas) {
         this.camera = camera;
         this.input = input;
         this.world = world;
@@ -10,6 +10,7 @@ export class Player {
         this.hud = hud;
         this.sound = sound;
         this.particles = particles;
+        this.atlas = atlas;
 
         this.width = 0.6;
         this.height = 1.8;
@@ -34,18 +35,77 @@ export class Player {
 
         this.selectedBlockId = BLOCK_IDS.GRASS;
 
+        // 射線檢測
         this.raycaster = new THREE.Raycaster();
         this.raycaster.far = 8;
         this.centerNDC = new THREE.Vector2(0, 0);
 
+        // 目標方塊線框高亮
         const wireGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01, 1.01, 1.01));
         const wireMat = new THREE.LineBasicMaterial({ color: 0x000000 });
         this.highlightBox = new THREE.LineSegments(wireGeo, wireMat);
         this.highlightBox.visible = false;
         this.world.scene.add(this.highlightBox);
 
+        // 第一人稱手持方塊
+        this.bobTimer = 0;
+        this.swingTimer = 0;
+        this.heldGroup = null;
+        this.heldMesh = null;
+        this._setupHeldBlock();
+
         this._bindActions();
         this._syncCamera();
+    }
+
+    _setupHeldBlock() {
+        if (!this.atlas) return;
+        this.heldGroup = new THREE.Group();
+        this.heldGroup.position.set(0.42, -0.34, -0.62);
+        this.heldGroup.rotation.set(0.25, -0.6, 0.08);
+
+        const geo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+        const mat = new THREE.MeshLambertMaterial({ map: this.atlas.texture });
+        this.heldMesh = new THREE.Mesh(geo, mat);
+        this.heldGroup.add(this.heldMesh);
+
+        // 把手持方塊掛到相機底下，並確保相機有加入場景
+        this.camera.add(this.heldGroup);
+        if (!this.camera.parent) {
+            this.world.scene.add(this.camera);
+        }
+
+        this._updateHeldBlockTexture(this.selectedBlockId);
+    }
+
+    _updateHeldBlockTexture(blockId) {
+        if (!this.heldMesh || !this.atlas) return;
+        const blockData = getBlockData(blockId);
+        if (!blockData?.textures) return;
+
+        const faceTextureIndices = [
+            blockData.textures.side,
+            blockData.textures.side,
+            blockData.textures.top,
+            blockData.textures.bottom,
+            blockData.textures.side,
+            blockData.textures.side
+        ];
+
+        const uvAttr = this.heldMesh.geometry.attributes.uv;
+        for (let face = 0; face < 6; face++) {
+            const { u0, v0, u1, v1 } = this.atlas.getUVs(faceTextureIndices[face]);
+            const offset = face * 4;
+            uvAttr.setXY(offset + 0, u0, v1);
+            uvAttr.setXY(offset + 1, u1, v1);
+            uvAttr.setXY(offset + 2, u0, v0);
+            uvAttr.setXY(offset + 3, u1, v0);
+        }
+        uvAttr.needsUpdate = true;
+    }
+
+    _triggerSwing() {
+        this.swingTimer = 0.22;
     }
 
     _bindActions() {
@@ -56,6 +116,7 @@ export class Player {
                 const num = parseInt(code.replace('Digit', ''), 10);
                 if (num >= 1 && num <= this.hud.hotbarSlots.length) {
                     this.selectedBlockId = this.hud.selectSlot(num - 1);
+                    this._updateHeldBlockTexture(this.selectedBlockId);
                 }
             } else if (code === 'KeyF') {
                 this.isFlying = !this.isFlying;
@@ -65,6 +126,7 @@ export class Player {
         this.input.onWheel = (dir) => {
             const nextIndex = this.hud.selectedIndex + dir;
             this.selectedBlockId = this.hud.selectSlot(nextIndex);
+            this._updateHeldBlockTexture(this.selectedBlockId);
         };
     }
 
@@ -89,6 +151,7 @@ export class Player {
     }
 
     _breakBlock() {
+        this._triggerSwing();
         const hit = this._getRaycastHit();
         if (!hit || !hit.face) return;
 
@@ -106,6 +169,7 @@ export class Player {
     }
 
     _placeBlock() {
+        this._triggerSwing();
         const hit = this._getRaycastHit();
         if (!hit || !hit.face) return;
 
@@ -140,9 +204,37 @@ export class Player {
         this.camera.rotation.x = this.pitch;
     }
 
+    _updateHeldAnimation(deltaTime, isMoving, isSprinting) {
+        if (!this.heldGroup) return;
+        this.heldGroup.visible = this.input.isLocked;
+
+        if (isMoving && (this.onGround || this.isFlying)) {
+            this.bobTimer += deltaTime * (isSprinting ? 12 : 8);
+        } else {
+            this.bobTimer += deltaTime * 1.5; // 待機微呼吸
+        }
+
+        const bobAmp = isMoving ? (isSprinting ? 0.024 : 0.015) : 0.004;
+        const bobX = Math.cos(this.bobTimer) * bobAmp;
+        const bobY = Math.abs(Math.sin(this.bobTimer)) * bobAmp;
+
+        let swingPitch = 0;
+        let swingZ = 0;
+        if (this.swingTimer > 0) {
+            this.swingTimer = Math.max(0, this.swingTimer - deltaTime);
+            const p = Math.sin((this.swingTimer / 0.22) * Math.PI);
+            swingPitch = -p * 0.75;
+            swingZ = p * 0.08;
+        }
+
+        this.heldGroup.position.set(0.42 + bobX, -0.34 + bobY, -0.62 - swingZ);
+        this.heldGroup.rotation.set(0.25 + swingPitch, -0.6, 0.08);
+    }
+
     update(deltaTime) {
         if (!this.input.isLocked) {
             this.highlightBox.visible = false;
+            if (this.heldGroup) this.heldGroup.visible = false;
             return;
         }
 
@@ -166,7 +258,6 @@ export class Player {
             ? this.flySpeed
             : (isSprinting ? this.sprintSpeed : this.moveSpeed);
 
-        // 平滑更新疾跑時的動態 FOV
         const targetFov = isSprinting ? this.sprintFov : this.baseFov;
         if (Math.abs(this.camera.fov - targetFov) > 0.1) {
             this.camera.fov += (targetFov - this.camera.fov) * Math.min(deltaTime * 10, 1);
@@ -211,6 +302,7 @@ export class Player {
         }
 
         this._syncCamera();
+        this._updateHeldAnimation(deltaTime, isMoving, isSprinting);
 
         const hit = this._getRaycastHit();
         if (hit && hit.face) {
