@@ -26,8 +26,10 @@ export class PhysicsEngine {
         for (let y = minY; y <= maxY; y++) {
             for (let z = minZ; z <= maxZ; z++) {
                 for (let x = minX; x <= maxX; x++) {
-                    if (this.world.getBlock(x, y, z) !== BLOCK_IDS.AIR) {
-                        return { x, y, z }; // 回傳撞到的方塊座標
+                    const blockId = this.world.getBlock(x, y, z);
+                    // 忽略空氣與水，只有實體方塊才會阻擋玩家
+                    if (blockId !== BLOCK_IDS.AIR && blockId !== BLOCK_IDS.WATER) {
+                        return { x, y, z };
                     }
                 }
             }
