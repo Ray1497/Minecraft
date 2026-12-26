@@ -41,7 +41,7 @@ export class TextureAtlas {
     /**
      * 材質索引：
      * 0: 草地頂面  1: 草地側面  2: 泥土      3: 石頭
-     * 4: 原木側面  5: 原木頂面  6: 樹葉
+     * 4: 原木側面  5: 原木頂面  6: 樹葉      7: 水面
      */
     _generateTextures() {
         // 0: 草地頂面
@@ -66,7 +66,7 @@ export class TextureAtlas {
         // 3: 石頭
         this._drawNoiseTile(3, '#7D7D7D', ['#6B6B6B', '#8F8F8F', '#5E5E5E'], 0.5);
 
-        // 4: 原木側面 (樹皮縱向條紋)
+        // 4: 原木側面
         this._drawNoiseTile(4, '#6E4B2E', ['#593B22', '#7D5838', '#4A301B'], 0.35);
         const logSideCol = 4 % this.tilesPerRow;
         const logSideRow = Math.floor(4 / this.tilesPerRow);
@@ -79,7 +79,7 @@ export class TextureAtlas {
             }
         }
 
-        // 5: 原木頂面 (同心年輪)
+        // 5: 原木頂面
         const logTopCol = 5 % this.tilesPerRow;
         const logTopRow = Math.floor(5 / this.tilesPerRow);
         const tx = logTopCol * this.tileSize;
@@ -87,16 +87,19 @@ export class TextureAtlas {
         for (let y = 0; y < this.tileSize; y++) {
             for (let x = 0; x < this.tileSize; x++) {
                 const dist = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
-                if (dist > 6.5) this.ctx.fillStyle = '#593B22';       // 外圈樹皮
-                else if (dist > 4.5) this.ctx.fillStyle = '#B89162';  // 淺木色
-                else if (dist > 3.0) this.ctx.fillStyle = '#9C7649';  // 年輪
-                else this.ctx.fillStyle = '#C7A070';                  // 樹心
+                if (dist > 6.5) this.ctx.fillStyle = '#593B22';
+                else if (dist > 4.5) this.ctx.fillStyle = '#B89162';
+                else if (dist > 3.0) this.ctx.fillStyle = '#9C7649';
+                else this.ctx.fillStyle = '#C7A070';
                 this.ctx.fillRect(tx + x, ty + y, 1, 1);
             }
         }
 
         // 6: 樹葉
         this._drawNoiseTile(6, '#3B7A2A', ['#2D6120', '#499435', '#234D18'], 0.55);
+
+        // 7: 水面 (藍色波紋質感)
+        this._drawNoiseTile(7, '#2E8BC0', ['#2471A3', '#4AA3DF', '#5DADE2'], 0.45);
     }
 
     getUVs(index) {
