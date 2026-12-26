@@ -1,6 +1,7 @@
 import { Engine } from './core/Engine.js';
 import { InputManager } from './core/InputManager.js';
 import { TextureAtlas } from './utils/TextureAtlas.js';
+import { SoundManager } from './utils/SoundManager.js';
 import { Noise } from './utils/Noise.js';
 import { TerrainGen } from './world/TerrainGen.js';
 import { ChunkMesher } from './world/ChunkMesher.js';
@@ -12,6 +13,7 @@ import { HUD } from './ui/HUD.js';
 const engine = new Engine();
 const input = new InputManager(engine.renderer.domElement);
 const atlas = new TextureAtlas(16, 4);
+const sound = new SoundManager();
 const noise = new Noise(42);
 const terrainGen = new TerrainGen(noise);
 const mesher = new ChunkMesher(atlas);
@@ -19,11 +21,10 @@ const mesher = new ChunkMesher(atlas);
 const world = new WorldManager(engine.scene, terrainGen, mesher, 2);
 const physics = new PhysicsEngine(world);
 const hud = new HUD();
-const player = new Player(engine.camera, input, world, physics, hud);
+const player = new Player(engine.camera, input, world, physics, hud, sound);
 
 world.updateChunks(player.position);
 
-// 快捷鍵：F5 手動存檔、F9 清除存檔
 window.addEventListener('keydown', (e) => {
     if (e.code === 'F5') {
         e.preventDefault();
@@ -34,7 +35,6 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
-// 每 30 秒自動存檔一次
 setInterval(() => {
     if (world.savedChunks.size > 0) {
         world.saveWorld();
