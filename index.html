@@ -3,70 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Voxel Engine - Milestone 3</title>
+    <title>Voxel Engine - Milestone 5</title>
     <style>
         body {
-            margin: 0;
-            overflow: hidden;
+            margin: 0; overflow: hidden;
             background-color: #87CEEB;
-            font-family: sans-serif;
-            user-select: none;
+            font-family: sans-serif; user-select: none;
         }
-        canvas {
-            display: block;
-            width: 100vw;
-            height: 100vh;
-        }
-        /* 畫面中央準心 */
+        canvas { display: block; width: 100vw; height: 100vh; }
+
         #crosshair {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            width: 16px;
-            height: 16px;
+            position: fixed; top: 50%; left: 50%;
+            width: 16px; height: 16px;
             transform: translate(-50%, -50%);
-            pointer-events: none;
-            display: none;
+            pointer-events: none; display: none;
         }
         #crosshair::before, #crosshair::after {
-            content: '';
-            position: absolute;
+            content: ''; position: absolute;
             background: rgba(255, 255, 255, 0.85);
             box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
         }
-        #crosshair::before {
-            top: 7px; left: 0; width: 16px; height: 2px;
-        }
-        #crosshair::after {
-            left: 7px; top: 0; width: 2px; height: 16px;
-        }
-        /* 進入提示遮罩 */
+        #crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
+        #crosshair::after  { left: 7px; top: 0; width: 2px; height: 16px; }
+
         #overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.45);
-            color: white;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            text-align: center;
+            position: fixed; inset: 0;
+            background: rgba(0, 0, 0, 0.45); color: white;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            cursor: pointer; text-align: center;
         }
         #overlay h1 { margin-bottom: 8px; }
         #overlay p { margin: 4px 0; font-size: 14px; color: #ddd; }
-        /* 當前選擇的方塊提示 */
-        #hud {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
+
+        /* 底部快捷欄 */
+        #hotbar {
+            position: fixed; bottom: 16px; left: 50%;
             transform: translateX(-50%);
-            background: rgba(0, 0, 0, 0.5);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 14px;
+            display: none; gap: 6px;
+            background: rgba(0, 0, 0, 0.45);
+            padding: 6px; border-radius: 8px;
             pointer-events: none;
+        }
+        .hotbar-slot {
+            position: relative;
+            width: 58px; height: 48px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid transparent;
+            border-radius: 6px; color: white;
+            font-size: 13px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .hotbar-slot.active {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.28);
+            font-weight: bold;
+        }
+        .slot-key {
+            position: absolute; top: 2px; left: 4px;
+            font-size: 10px; color: #ddd;
+        }
+
+        /* F3 除錯面板 */
+        #debug-panel {
+            position: fixed; top: 10px; left: 10px;
+            background: rgba(0, 0, 0, 0.55); color: #0f0;
+            padding: 8px 12px; border-radius: 6px;
+            font-family: monospace; font-size: 13px;
+            white-space: pre; pointer-events: none;
             display: none;
         }
     </style>
@@ -82,11 +86,12 @@
 </head>
 <body>
     <div id="crosshair"></div>
-    <div id="hud">手上方塊：<span id="selected-block">草地</span>（按 1/2/3 切換）</div>
+    <div id="debug-panel"></div>
+    <div id="hotbar"></div>
     <div id="overlay">
         <h1>點擊畫面開始遊戲</h1>
-        <p>WASD：前後左右移動 ｜ Space：上升 ｜ Shift：下降</p>
-        <p>左鍵：破壞方塊 ｜ 右鍵：放置方塊 ｜ 1 / 2 / 3：切換方塊</p>
+        <p>WASD：移動 ｜ Space：跳躍 ｜ F3：顯示除錯面板</p>
+        <p>左鍵：破壞方塊 ｜ 右鍵：放置方塊 ｜ 1~5 / 滾輪：切換方塊</p>
         <p>ESC：暫停並釋放滑鼠</p>
     </div>
 
