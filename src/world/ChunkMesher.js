@@ -44,6 +44,7 @@ export class ChunkMesher {
     buildMesh(chunk) {
         const solid = this._createBufferAccumulator();
         const water = this._createBufferAccumulator();
+        const lights = [];
 
         for (let y = 0; y < CHUNK_SIZE_Y; y++) {
             for (let z = 0; z < CHUNK_SIZE_Z; z++) {
@@ -55,6 +56,11 @@ export class ChunkMesher {
                     const isWater = blockId === BLOCK_IDS.WATER;
                     const acc = isWater ? water : solid;
 
+                    // 若為發光方塊（燈籠），記錄光源位置
+                    if (blockData.emissive) {
+                        lights.push({ x: x + 0.5, y: y + 0.5, z: z + 0.5 });
+                    }
+
                     for (const face of FACES) {
                         const nx = x + face.dir[0];
                         const ny = y + face.dir[1];
@@ -63,7 +69,6 @@ export class ChunkMesher {
                         const neighborId = chunk.getBlock(nx, ny, nz);
                         const neighborData = getBlockData(neighborId);
 
-                        // 不透明方塊碰到透明/空氣才畫；水碰到空氣才畫 (水跟水之間剔除)
                         const shouldDraw = isWater
                             ? neighborId === BLOCK_IDS.AIR
                             : neighborData.transparent;
@@ -71,9 +76,10 @@ export class ChunkMesher {
                         if (shouldDraw) {
                             const texIndex = blockData.textures[face.textureKey];
                             const { u0, v0, u1, v1 } = this.atlas.getUVs(texIndex);
+                            // 燈籠本身不受暗面影響，維持明亮
+                            const faceLight = blockData.emissive ? 1.5 : face.light;
 
                             for (const corner of face.corners) {
-                                // 水的頂面稍微降低 0.15 格，更有水岸層次
                                 const yOffset = (isWater && corner.pos[1] === 1) ? -0.15 : 0;
                                 acc.positions.push(
                                     x + corner.pos[0],
@@ -85,7 +91,7 @@ export class ChunkMesher {
                                     corner.uv[0] === 0 ? u0 : u1,
                                     corner.uv[1] === 0 ? v0 : v1
                                 );
-                                acc.colors.push(face.light, face.light, face.light);
+                                acc.colors.push(faceLight, faceLight, faceLight);
                             }
 
                             acc.indices.push(
@@ -99,7 +105,6 @@ export class ChunkMesher {
             }
         }
 
-        // 回傳包含 solid 與 water 的 Group
         const group = new THREE.Group();
         group.position.set(chunk.chunkX * CHUNK_SIZE_X, 0, chunk.chunkZ * CHUNK_SIZE_Z);
 
@@ -113,10 +118,18 @@ export class ChunkMesher {
             group.add(waterMesh);
         }
 
-        // 提供相容的 dispose() 讓 WorldManager 卸載時能釋放子網格記憶體
+        // 加入燈籠的真實動態點光源
+        for (const pos of lights) {
+            const pointLight = new THREE.PointLight(0xFFD27D, 2.2, 12, 1.5);
+            pointLight.position.set(pos.x, pos.y, pos.z);
+            group.add(pointLight);
+        }
+
         group.geometry = {
             dispose: () => {
-                group.children.forEach((child) => child.geometry?.dispose());
+                group.children.forEach((child) => {
+                    if (child.geometry) child.geometry.dispose();
+                });
             }
         };
 
