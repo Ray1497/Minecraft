@@ -42,6 +42,7 @@ export class TextureAtlas {
      * 材質索引：
      * 0: 草地頂面  1: 草地側面  2: 泥土      3: 石頭
      * 4: 原木側面  5: 原木頂面  6: 樹葉      7: 水面
+     * 8: 燈籠
      */
     _generateTextures() {
         // 0: 草地頂面
@@ -98,8 +99,20 @@ export class TextureAtlas {
         // 6: 樹葉
         this._drawNoiseTile(6, '#3B7A2A', ['#2D6120', '#499435', '#234D18'], 0.55);
 
-        // 7: 水面 (藍色波紋質感)
+        // 7: 水面
         this._drawNoiseTile(7, '#2E8BC0', ['#2471A3', '#4AA3DF', '#5DADE2'], 0.45);
+
+        // 8: 燈籠 (金黃色發光核心 + 深色邊框)
+        this._drawNoiseTile(8, '#FFD966', ['#FFE699', '#F4B942', '#FFF2CC'], 0.5);
+        const lanCol = 8 % this.tilesPerRow;
+        const lanRow = Math.floor(8 / this.tilesPerRow);
+        const lx = lanCol * this.tileSize;
+        const ly = lanRow * this.tileSize;
+        this.ctx.fillStyle = '#4A301B';
+        this.ctx.fillRect(lx, ly, this.tileSize, 2);
+        this.ctx.fillRect(lx, ly + this.tileSize - 2, this.tileSize, 2);
+        this.ctx.fillRect(lx, ly, 2, this.tileSize);
+        this.ctx.fillRect(lx + this.tileSize - 2, ly, 2, this.tileSize);
     }
 
     getUVs(index) {
