@@ -32,7 +32,6 @@ const hud = new HUD();
 const player = new Player(engine.camera, input, world, physics, hud, sound, particles, atlas);
 const minimap = new Minimap(world, 16);
 
-// 初始化多人連線與總站玩家名稱
 const network = new NetworkManager(engine.scene, world, hud);
 
 const nameDisplayEl = document.getElementById('player-name-display');
@@ -41,6 +40,11 @@ if (nameDisplayEl) {
 }
 
 const roomInput = document.getElementById('room-code-input');
+const urlRoom = new URLSearchParams(window.location.search).get('room');
+if (urlRoom && roomInput) {
+    roomInput.value = urlRoom;
+}
+
 document.getElementById('btn-host-room')?.addEventListener('click', (e) => {
     e.stopPropagation();
     network.createRoom(roomInput?.value || 'main');
@@ -50,7 +54,6 @@ document.getElementById('btn-join-room')?.addEventListener('click', (e) => {
     network.joinRoom(roomInput?.value || 'main');
 });
 
-// 玩家破壞 / 放置方塊時，同步廣播給同房間的其他玩家
 player.onBlockChange = (x, y, z, blockId) => {
     network.broadcastBlockChange(x, y, z, blockId);
 };
@@ -60,10 +63,6 @@ world.updateChunks(player.position);
 const entities = new EntityManager(engine.scene, world, 8);
 entities.spawnInitial(player.position);
 
-/**
- * 一鍵建築藍圖：在玩家面前生成一棟溫馨的小木屋 (5x5x4)
- * 同時支援多人同步！
- */
 function buildCabinInFrontOfPlayer() {
     const forwardX = -Math.sin(player.yaw);
     const forwardZ = -Math.cos(player.yaw);
@@ -126,7 +125,6 @@ function buildCabinInFrontOfPlayer() {
     hud.showToast('🏠 小木屋建造完成！');
 }
 
-// 全域快捷鍵與 Toast 提示
 window.addEventListener('keydown', (e) => {
     if (e.code === 'F5') {
         e.preventDefault();
