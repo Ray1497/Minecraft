@@ -3,21 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Voxel Engine - Milestone 1</title>
+    <title>Voxel Engine - Milestone 3</title>
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #87CEEB; /* 天空藍背景 */
+            background-color: #87CEEB;
+            font-family: sans-serif;
+            user-select: none;
         }
         canvas {
             display: block;
             width: 100vw;
             height: 100vh;
         }
+        /* 畫面中央準心 */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            display: none;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+        }
+        #crosshair::before {
+            top: 7px; left: 0; width: 16px; height: 2px;
+        }
+        #crosshair::after {
+            left: 7px; top: 0; width: 2px; height: 16px;
+        }
+        /* 進入提示遮罩 */
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-align: center;
+        }
+        #overlay h1 { margin-bottom: 8px; }
+        #overlay p { margin: 4px 0; font-size: 14px; color: #ddd; }
+        /* 當前選擇的方塊提示 */
+        #hud {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            pointer-events: none;
+            display: none;
+        }
     </style>
 
-    <!-- 引入 Three.js ES Module CDN -->
     <script type="importmap">
         {
             "imports": {
@@ -28,7 +81,15 @@
     </script>
 </head>
 <body>
-    <!-- 載入主程式入口 -->
+    <div id="crosshair"></div>
+    <div id="hud">手上方塊：<span id="selected-block">草地</span>（按 1/2/3 切換）</div>
+    <div id="overlay">
+        <h1>點擊畫面開始遊戲</h1>
+        <p>WASD：前後左右移動 ｜ Space：上升 ｜ Shift：下降</p>
+        <p>左鍵：破壞方塊 ｜ 右鍵：放置方塊 ｜ 1 / 2 / 3：切換方塊</p>
+        <p>ESC：暫停並釋放滑鼠</p>
+    </div>
+
     <script type="module" src="./src/main.js"></script>
 </body>
 </html>
