@@ -32,7 +32,6 @@ const minimap = new Minimap(world, 16);
 
 world.updateChunks(player.position);
 
-// 生成 8 隻會在草地上自由散步的方塊綿羊
 const entities = new EntityManager(engine.scene, world, 8);
 entities.spawnInitial(player.position);
 
@@ -75,12 +74,12 @@ function animate(currentTime) {
 
     player.update(deltaTime);
     world.updateChunks(player.position);
-    entities.update(deltaTime);
+    entities.update(deltaTime, player.position, player.selectedBlockId);
     particles.update(deltaTime);
     weather.update(deltaTime, player.position);
     engine.updateDayNight(deltaTime, player.position, player.isEyeUnderwater(), weather.isRaining);
     hud.updateDebug(deltaTime, player.position, world.chunks.size);
-    minimap.update(deltaTime, player.position, player.yaw, input.isLocked);
+    minimap.update(deltaTime, player.position, player.yaw, input.isLocked, entities.entities);
     engine.render();
 }
 
