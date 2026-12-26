@@ -70,8 +70,10 @@ export class Player {
 
     _getRaycastHit() {
         this.raycaster.setFromCamera(this.centerNDC, this.camera);
-        const hits = this.raycaster.intersectObjects(this.world.meshes, false);
-        return hits.length > 0 ? hits[0] : null;
+        // 第二個參數設為 true，遞迴檢查 Group 裡面的 solidMesh / waterMesh
+        const hits = this.raycaster.intersectObjects(this.world.meshes, true);
+        // 忽略半透明水面，只選取實體方塊
+        return hits.find((h) => !h.object.material?.transparent) || null;
     }
 
     _breakBlock() {
@@ -149,7 +151,6 @@ export class Player {
         }
 
         if (this.isFlying) {
-            // 自由飛行模式：不受重力影響，Space 上升、Shift 下降
             let vy = 0;
             if (this.input.isKeyDown('Space')) vy += this.flySpeed * 0.8;
             if (this.input.isKeyDown('ShiftLeft') || this.input.isKeyDown('ShiftRight')) vy -= this.flySpeed * 0.8;
@@ -157,7 +158,6 @@ export class Player {
             this.position.y += vy * deltaTime;
             this.position.z += this.velocity.z * deltaTime;
         } else if (this._isInWater()) {
-            // 水中游泳模式：緩慢下沉，按 Space 上浮
             if (this.input.isKeyDown('Space')) {
                 this.velocity.y = 4.0;
             } else {
@@ -165,7 +165,6 @@ export class Player {
             }
             this.physics.step(this, deltaTime);
         } else {
-            // 一般重力步行模式
             if (this.input.isKeyDown('Space') && this.onGround) {
                 this.velocity.y = this.jumpForce;
                 this.onGround = false;
