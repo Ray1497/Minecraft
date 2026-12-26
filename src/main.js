@@ -8,6 +8,7 @@ import { Noise } from './utils/Noise.js';
 import { TerrainGen } from './world/TerrainGen.js';
 import { ChunkMesher } from './world/ChunkMesher.js';
 import { WorldManager } from './world/WorldManager.js';
+import { EntityManager } from './world/EntityManager.js';
 import { PhysicsEngine } from './physics/PhysicsEngine.js';
 import { Player } from './player/Player.js';
 import { HUD } from './ui/HUD.js';
@@ -30,6 +31,10 @@ const player = new Player(engine.camera, input, world, physics, hud, sound, part
 const minimap = new Minimap(world, 16);
 
 world.updateChunks(player.position);
+
+// 生成 8 隻會在草地上自由散步的方塊綿羊
+const entities = new EntityManager(engine.scene, world, 8);
+entities.spawnInitial(player.position);
 
 // 快捷鍵：F5 手動存檔、F7 匯出JSON、F8 匯入JSON、F9 清除存檔、T 快轉日夜、R 切換下雨與雨聲
 window.addEventListener('keydown', (e) => {
@@ -70,6 +75,7 @@ function animate(currentTime) {
 
     player.update(deltaTime);
     world.updateChunks(player.position);
+    entities.update(deltaTime);
     particles.update(deltaTime);
     weather.update(deltaTime, player.position);
     engine.updateDayNight(deltaTime, player.position, player.isEyeUnderwater(), weather.isRaining);
