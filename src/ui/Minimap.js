@@ -31,7 +31,6 @@ export class Minimap {
 
         this.updateTimer = 0;
 
-        // 按 M 鍵切換小地圖顯示/隱藏
         window.addEventListener('keydown', (e) => {
             if (e.code === 'KeyM') {
                 this.enabled = !this.enabled;
@@ -50,7 +49,7 @@ export class Minimap {
         return BLOCK_IDS.AIR;
     }
 
-    update(deltaTime, playerPos, playerYaw, isLocked) {
+    update(deltaTime, playerPos, playerYaw, isLocked, entities = []) {
         if (!this.canvas || !this.ctx) return;
         const shouldShow = isLocked && this.enabled;
         this.canvas.style.display = shouldShow ? 'block' : 'none';
@@ -63,6 +62,7 @@ export class Minimap {
         const px = Math.floor(playerPos.x);
         const pz = Math.floor(playerPos.z);
 
+        // 1. 繪製地表俯視圖
         for (let dz = -this.radius; dz <= this.radius; dz++) {
             for (let dx = -this.radius; dx <= this.radius; dx++) {
                 const blockId = this._getTopBlock(px + dx, pz + dz);
@@ -76,6 +76,24 @@ export class Minimap {
             }
         }
 
+        // 2. 繪製範圍內的綿羊 (白色小圓點)
+        for (const e of entities) {
+            const dx = e.mesh.position.x - px;
+            const dz = e.mesh.position.z - pz;
+            if (Math.abs(dx) <= this.radius && Math.abs(dz) <= this.radius) {
+                const mx = (dx + this.radius + 0.5) * this.pixelScale;
+                const mz = (dz + this.radius + 0.5) * this.pixelScale;
+                this.ctx.fillStyle = '#FFFFFF';
+                this.ctx.beginPath();
+                this.ctx.arc(mx, mz, 2, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.strokeStyle = '#000000';
+                this.ctx.lineWidth = 0.6;
+                this.ctx.stroke();
+            }
+        }
+
+        // 3. 繪製中央玩家位置與方向箭頭
         const centerX = (this.radius + 0.5) * this.pixelScale;
         const centerZ = (this.radius + 0.5) * this.pixelScale;
 
