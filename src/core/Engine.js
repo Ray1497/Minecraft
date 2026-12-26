@@ -1,20 +1,21 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export class Engine {
     constructor() {
-        // 1. 建立場景
+        // 1. 建立場景與霧效
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color('#87CEEB'); // 天空藍
+        this.scene.background = new THREE.Color('#87CEEB');
+        this.scene.fog = new THREE.Fog('#87CEEB', 25, 80);
 
         // 2. 建立透視相機
         this.camera = new THREE.PerspectiveCamera(
-            70,
+            65,
             window.innerWidth / window.innerHeight,
             0.1,
             1000
         );
-        this.camera.position.set(2.5, 2.0, 2.5);
-        this.camera.lookAt(0, 0, 0);
+        this.camera.position.set(28, 26, 28);
 
         // 3. 建立渲染器
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -22,21 +23,24 @@ export class Engine {
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         document.body.appendChild(this.renderer.domElement);
 
-        // 4. 加入光源 (環境光 + 平行光)
+        // 4. 加入軌道控制器 (滑鼠拖曳與縮放)
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.target.set(8, 8, 8); // 對準 Chunk 中心
+
+        // 5. 加入光源
         this._setupLights();
 
-        // 5. 監聽視窗縮放
+        // 6. 監聽視窗縮放
         window.addEventListener('resize', () => this._onResize());
     }
 
     _setupLights() {
-        // 環境光：確保暗面不會全黑
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
         this.scene.add(ambientLight);
 
-        // 平行光：模擬太陽光，產生明暗立體感
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-        dirLight.position.set(5, 10, 7);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(30, 50, 20);
         this.scene.add(dirLight);
     }
 
@@ -47,6 +51,7 @@ export class Engine {
     }
 
     render() {
+        this.controls.update();
         this.renderer.render(this.scene, this.camera);
     }
 }
