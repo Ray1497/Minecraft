@@ -67,7 +67,7 @@ export class Engine {
         this.scene.add(this.cloudGroup);
     }
 
-    updateDayNight(deltaTime, playerPos, isUnderwater = false) {
+    updateDayNight(deltaTime, playerPos, isUnderwater = false, isRaining = false) {
         this.timeOfDay = (this.timeOfDay + this.daySpeed * deltaTime) % 1;
         const angle = this.timeOfDay * Math.PI * 2;
 
@@ -81,11 +81,12 @@ export class Engine {
             playerPos.y + sunY,
             playerPos.z + sunZ
         );
+        this.sunMesh.visible = !isRaining; // 下雨時隱藏太陽
         this.dirLight.position.set(sunX, Math.max(sunY, 10), sunZ);
 
         this.cloudGroup.position.set(playerPos.x, 0, playerPos.z);
         for (const cloud of this.cloudGroup.children) {
-            cloud.position.x += deltaTime * 1.5;
+            cloud.position.x += deltaTime * (isRaining ? 4.5 : 1.5);
             if (cloud.position.x > 65) cloud.position.x = -65;
         }
 
@@ -93,6 +94,7 @@ export class Engine {
         const daySky = new THREE.Color('#87CEEB');
         const sunsetSky = new THREE.Color('#F28C5A');
         const nightSky = new THREE.Color('#0E162B');
+        const rainTint = new THREE.Color('#5A6B7C');
 
         if (sunHeight > 0.2) {
             this.skyColor.copy(daySky);
@@ -119,7 +121,14 @@ export class Engine {
             this.cloudMaterial.color.set('#3A4A6B');
         }
 
-        // 若潛入水中，切換為藍色水下霧效
+        // 下雨時壓暗天空與雲層，營造陰雨氛圍
+        if (isRaining) {
+            this.skyColor.lerp(rainTint, 0.55);
+            this.ambientLight.intensity *= 0.72;
+            this.dirLight.intensity *= 0.45;
+            this.cloudMaterial.color.lerp(new THREE.Color('#4B5563'), 0.6);
+        }
+
         if (isUnderwater) {
             const waterFogColor = new THREE.Color('#1B5E8A');
             this.scene.background.copy(waterFogColor);
@@ -129,8 +138,8 @@ export class Engine {
         } else {
             this.scene.background.copy(this.skyColor);
             this.scene.fog.color.copy(this.skyColor);
-            this.scene.fog.near = 25;
-            this.scene.fog.far = 80;
+            this.scene.fog.near = isRaining ? 12 : 25;
+            this.scene.fog.far = isRaining ? 55 : 80;
         }
     }
 
