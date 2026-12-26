@@ -5,6 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Voxel Engine - Milestone 5</title>
     <style>
+        /* 右上角小地圖 */
+        #minimap {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+            background: #1E1E1E;
+            pointer-events: none;
+            display: none;
+            image-rendering: pixelated;
+        }
         body {
             margin: 0; overflow: hidden;
             background-color: #87CEEB;
@@ -88,6 +101,7 @@
     <div id="crosshair"></div>
     <div id="debug-panel"></div>
     <div id="hotbar"></div>
+    <canvas id="minimap"></canvas>
     <div id="overlay">
         <h1>Voxel Engine</h1>
         <p>點擊畫面進入世界</p>
