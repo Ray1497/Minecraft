@@ -3,6 +3,7 @@ import { InputManager } from './core/InputManager.js';
 import { TextureAtlas } from './utils/TextureAtlas.js';
 import { SoundManager } from './utils/SoundManager.js';
 import { ParticleSystem } from './utils/ParticleSystem.js';
+import { WeatherSystem } from './utils/WeatherSystem.js';
 import { Noise } from './utils/Noise.js';
 import { TerrainGen } from './world/TerrainGen.js';
 import { ChunkMesher } from './world/ChunkMesher.js';
@@ -17,6 +18,7 @@ const input = new InputManager(engine.renderer.domElement);
 const atlas = new TextureAtlas(16, 4);
 const sound = new SoundManager();
 const particles = new ParticleSystem(engine.scene);
+const weather = new WeatherSystem(engine.scene, 450);
 const noise = new Noise(42);
 const terrainGen = new TerrainGen(noise);
 const mesher = new ChunkMesher(atlas);
@@ -29,6 +31,7 @@ const minimap = new Minimap(world, 16);
 
 world.updateChunks(player.position);
 
+// 快捷鍵：F5 手動存檔、F9 清除存檔、T 快轉日夜、R 切換下雨
 window.addEventListener('keydown', (e) => {
     if (e.code === 'F5') {
         e.preventDefault();
@@ -38,6 +41,9 @@ window.addEventListener('keydown', (e) => {
         world.clearSave();
     } else if (e.code === 'KeyT') {
         engine.timeOfDay = (engine.timeOfDay + 0.25) % 1;
+    } else if (e.code === 'KeyR') {
+        const raining = weather.toggleRain();
+        console.log(raining ? '天氣切換：下雨 🌧️' : '天氣切換：晴天 ☀️');
     }
 });
 
@@ -58,7 +64,8 @@ function animate(currentTime) {
     player.update(deltaTime);
     world.updateChunks(player.position);
     particles.update(deltaTime);
-    engine.updateDayNight(deltaTime, player.position, player.isEyeUnderwater());
+    weather.update(deltaTime, player.position);
+    engine.updateDayNight(deltaTime, player.position, player.isEyeUnderwater(), weather.isRaining);
     hud.updateDebug(deltaTime, player.position, world.chunks.size);
     minimap.update(deltaTime, player.position, player.yaw, input.isLocked);
     engine.render();
