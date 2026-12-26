@@ -15,11 +15,12 @@ const MAP_COLORS = {
 };
 
 export class Minimap {
-    constructor(world, radius = 24) {
+    constructor(world, radius = 16) {
         this.world = world;
-        this.radius = radius; // 顯示半徑 (24 格 = 49x49 範圍)
+        this.radius = radius;
         this.size = radius * 2 + 1;
-        this.pixelScale = 3; // 每一格方塊佔 3x3 像素
+        this.pixelScale = 2;
+        this.enabled = true;
 
         this.canvas = document.getElementById('minimap');
         if (this.canvas) {
@@ -28,8 +29,17 @@ export class Minimap {
             this.ctx = this.canvas.getContext('2d');
         }
 
-        // 降低更新頻率 (每 0.1 秒重繪一次)，確保遊戲維持高 FPS
         this.updateTimer = 0;
+
+        // 按 M 鍵切換小地圖顯示/隱藏
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyM') {
+                this.enabled = !this.enabled;
+                if (this.canvas) {
+                    this.canvas.style.display = this.enabled ? 'block' : 'none';
+                }
+            }
+        });
     }
 
     _getTopBlock(wx, wz) {
@@ -40,10 +50,11 @@ export class Minimap {
         return BLOCK_IDS.AIR;
     }
 
-    update(deltaTime, playerPos, playerYaw, isVisible) {
+    update(deltaTime, playerPos, playerYaw, isLocked) {
         if (!this.canvas || !this.ctx) return;
-        this.canvas.style.display = isVisible ? 'block' : 'none';
-        if (!isVisible) return;
+        const shouldShow = isLocked && this.enabled;
+        this.canvas.style.display = shouldShow ? 'block' : 'none';
+        if (!shouldShow) return;
 
         this.updateTimer += deltaTime;
         if (this.updateTimer < 0.1) return;
@@ -52,7 +63,6 @@ export class Minimap {
         const px = Math.floor(playerPos.x);
         const pz = Math.floor(playerPos.z);
 
-        // 繪製地表俯視圖
         for (let dz = -this.radius; dz <= this.radius; dz++) {
             for (let dx = -this.radius; dx <= this.radius; dx++) {
                 const blockId = this._getTopBlock(px + dx, pz + dz);
@@ -66,26 +76,24 @@ export class Minimap {
             }
         }
 
-        // 繪製中央玩家位置與方向箭頭
         const centerX = (this.radius + 0.5) * this.pixelScale;
         const centerZ = (this.radius + 0.5) * this.pixelScale;
 
         this.ctx.save();
         this.ctx.translate(centerX, centerZ);
-        // Three.js 的 yaw = 0 朝向 -Z (地圖上方)
         this.ctx.rotate(-playerYaw);
 
         this.ctx.fillStyle = '#FF3B30';
         this.ctx.beginPath();
-        this.ctx.moveTo(0, -6);
-        this.ctx.lineTo(4, 5);
-        this.ctx.lineTo(0, 2.5);
-        this.ctx.lineTo(-4, 5);
+        this.ctx.moveTo(0, -4.5);
+        this.ctx.lineTo(3, 3.5);
+        this.ctx.lineTo(0, 1.8);
+        this.ctx.lineTo(-3, 3.5);
         this.ctx.closePath();
         this.ctx.fill();
 
         this.ctx.strokeStyle = '#FFFFFF';
-        this.ctx.lineWidth = 1;
+        this.ctx.lineWidth = 0.8;
         this.ctx.stroke();
         this.ctx.restore();
     }
