@@ -17,7 +17,6 @@ export class WorldManager {
         this.lastPlayerChunkX = null;
         this.lastPlayerChunkZ = null;
 
-        // 啟動時自動載入先前的存檔
         this.loadWorld();
     }
 
@@ -25,13 +24,17 @@ export class WorldManager {
         return `${cx},${cz}`;
     }
 
+    _serializeSavedChunks() {
+        const payload = {};
+        for (const [key, chunk] of this.savedChunks.entries()) {
+            payload[key] = Array.from(chunk.blocks);
+        }
+        return JSON.stringify(payload);
+    }
+
     saveWorld() {
         try {
-            const payload = {};
-            for (const [key, chunk] of this.savedChunks.entries()) {
-                payload[key] = Array.from(chunk.blocks);
-            }
-            localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+            localStorage.setItem(SAVE_KEY, this._serializeSavedChunks());
             console.log(`世界已存檔！共記錄 ${this.savedChunks.size} 個修改過的區塊。`);
             return true;
         } catch (err) {
@@ -63,6 +66,63 @@ export class WorldManager {
     clearSave() {
         localStorage.removeItem(SAVE_KEY);
         console.log('已清除世界存檔，請重新整理頁面以生成全新世界。');
+    }
+
+    /**
+     * 將目前世界存檔匯出下載為 JSON 檔案
+     */
+    exportWorld() {
+        const json = this._serializeSavedChunks();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `voxel-world-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        console.log('已匯出世界備份檔 (.json)！');
+    }
+
+    /**
+     * 選擇 JSON 備份檔並立即匯入還原世界
+     */
+    importWorld(onComplete) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const payload = JSON.parse(reader.result);
+                    this.savedChunks.clear();
+
+                    for (const [key, blocksArr] of Object.entries(payload)) {
+                        const [cx, cz] = key.split(',').map(Number);
+                        const chunk = new Chunk(cx, cz);
+                        chunk.blocks = new Uint8Array(blocksArr);
+                        this.savedChunks.set(key, chunk);
+                    }
+
+                    // 卸載目前畫面上的所有區塊並強制重新載入
+                    for (const [key, entry] of this.chunks.entries()) {
+                        this._unloadChunk(key, entry);
+                    }
+                    this.lastPlayerChunkX = null;
+                    this.lastPlayerChunkZ = null;
+                    this.saveWorld();
+                    console.log(`成功匯入存檔！共還原 ${this.savedChunks.size} 個區塊。`);
+                    if (onComplete) onComplete();
+                } catch (err) {
+                    console.warn('匯入存檔失敗，檔案格式不正確：', err);
+                }
+            };
+            reader.readAsText(file);
+        });
+        input.click();
     }
 
     updateChunks(playerPos) {
