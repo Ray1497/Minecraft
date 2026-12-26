@@ -50,7 +50,7 @@ export class Player {
         this.input.onKeyDown = (code) => {
             if (code.startsWith('Digit')) {
                 const num = parseInt(code.replace('Digit', ''), 10);
-                if (num >= 1 && num <= 5) {
+                if (num >= 1 && num <= this.hud.hotbarSlots.length) {
                     this.selectedBlockId = this.hud.selectSlot(num - 1);
                 }
             } else if (code === 'KeyF') {
