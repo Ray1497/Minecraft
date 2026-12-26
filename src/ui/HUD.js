@@ -1,5 +1,14 @@
 import { BLOCK_IDS, getBlockData } from '../world/BlockRegistry.js';
 
+const SLOT_COLORS = {
+    [BLOCK_IDS.GRASS]: '#55A847',
+    [BLOCK_IDS.DIRT]: '#866043',
+    [BLOCK_IDS.STONE]: '#7D7D7D',
+    [BLOCK_IDS.LOG]: '#6E4B2E',
+    [BLOCK_IDS.LEAVES]: '#3B7A2A',
+    [BLOCK_IDS.LANTERN]: '#FFD966'
+};
+
 export class HUD {
     constructor() {
         this.hotbarSlots = [
@@ -7,7 +16,8 @@ export class HUD {
             BLOCK_IDS.DIRT,
             BLOCK_IDS.STONE,
             BLOCK_IDS.LOG,
-            BLOCK_IDS.LEAVES
+            BLOCK_IDS.LEAVES,
+            BLOCK_IDS.LANTERN
         ];
         this.selectedIndex = 0;
 
@@ -15,7 +25,6 @@ export class HUD {
         this.debugEl = document.getElementById('debug-panel');
         this.debugVisible = false;
 
-        // FPS 計算用
         this.frameCount = 0;
         this.fpsTime = 0;
         this.fps = 0;
@@ -40,7 +49,13 @@ export class HUD {
             const slot = document.createElement('div');
             slot.className = 'hotbar-slot' + (idx === this.selectedIndex ? ' active' : '');
             const blockName = getBlockData(blockId).name;
-            slot.innerHTML = `<span class="slot-key">${idx + 1}</span>${blockName}`;
+            const color = SLOT_COLORS[blockId] || '#ffffff';
+            slot.innerHTML = `
+                <span class="slot-key">${idx + 1}</span>
+                <div style="width:14px;height:14px;background:${color};border:1px solid rgba(0,0,0,0.4);border-radius:2px;margin-bottom:2px;"></div>
+                <span style="font-size:11px;">${blockName}</span>
+            `;
+            slot.style.flexDirection = 'column';
             this.hotbarEl.appendChild(slot);
         });
     }
