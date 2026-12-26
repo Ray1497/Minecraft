@@ -6,7 +6,9 @@ export const BLOCK_IDS = {
     LOG: 4,
     LEAVES: 5,
     WATER: 6,
-    LANTERN: 7
+    LANTERN: 7,
+    PLANKS: 8,
+    GLASS: 9
 };
 
 export const BLOCK_REGISTRY = {
@@ -38,6 +40,14 @@ export const BLOCK_REGISTRY = {
     [BLOCK_IDS.LANTERN]: {
         name: '燈籠', transparent: false, hardness: 0.8, emissive: true,
         textures: { top: 8, bottom: 8, side: 8 }
+    },
+    [BLOCK_IDS.PLANKS]: {
+        name: '木板', transparent: false, hardness: 1.0,
+        textures: { top: 9, bottom: 9, side: 9 }
+    },
+    [BLOCK_IDS.GLASS]: {
+        name: '玻璃', transparent: false, hardness: 0.3,
+        textures: { top: 10, bottom: 10, side: 10 }
     }
 };
 
